@@ -327,3 +327,18 @@ Especificação: `docs/natural-actions-roadmap.md`.
 - o painel selecionado permanece aberto até o usuário alcançar outro tópico;
 - clique externo, novo clique no menu ou tecla `Esc` fecham a navegação;
 - funções, confirmações e painéis anteriores foram preservados.
+
+## Ponto de retomada após v2.3.11
+
+- versão `2.3.11` instalada localmente e publicada no GitHub;
+- release, pacote Debian, wheel, código-fonte e `SHA256SUMS` disponíveis;
+- suíte completa aprovada com 1.270 testes;
+- menu superior homologado pelo usuário após correção do evento `Unmap`;
+- próximo item prioritário: criar o manual básico integrado ao aplicativo;
+- item seguinte: iniciar a Central diária inteligente;
+- permanecem na pauta: diagnóstico e correção guiada, organização avançada de
+  arquivos, rotinas e automações, integração com aplicativos, múltiplas LLMs
+  via API, evolução da voz, personalização pelo uso e auditoria de recursos e
+  segurança;
+- continuar acumulando pequenas melhorias na branch `develop/v2.3` e publicar
+  somente quando houver um novo conjunto relevante.
