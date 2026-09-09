@@ -25,6 +25,9 @@ def router() -> InteractionRouter:
     ("phrase", "expected"),
     [
         ("que dia é hoje?", InteractionRoute.LOCAL),
+        ("bom dia, que dia é hoje?", InteractionRoute.LOCAL),
+        ("date", InteractionRoute.LOCAL),
+        ("abrir manual", InteractionRoute.LOCAL),
         ("que mês estamos?", InteractionRoute.LOCAL),
         ("mostre o dia e mês atuais", InteractionRoute.LOCAL),
         ("qual é o ano atual?", InteractionRoute.LOCAL),

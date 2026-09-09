@@ -34,6 +34,7 @@ def build_capabilities_panel(
     on_motion: Callable[..., object],
     on_leave: Callable[..., object],
     on_activate: Callable[..., object],
+    on_manual: Callable[[], object] | None = None,
 ) -> CapabilitiesPanelWidgets:
     """Constrói o painel de recursos sem consultar backend ou executar ações."""
 
@@ -72,6 +73,20 @@ def build_capabilities_panel(
         cursor="hand2",
         font=FONT_TINY,
     ).pack(side=tk.RIGHT)
+
+    if on_manual is not None:
+        tk.Button(
+            surface,
+            text="Abrir manual",
+            command=on_manual,
+            bg=SURFACE_ALT,
+            fg=TEXT,
+            activebackground=SURFACE_HOVER,
+            activeforeground=TEXT,
+            relief=tk.FLAT,
+            cursor="hand2",
+            font=FONT_SMALL,
+        ).pack(fill=tk.X, padx=12, pady=(0, 6))
 
     list_frame = tk.Frame(surface, bg=SURFACE_ALT)
     list_frame.pack(fill=tk.X, padx=12)

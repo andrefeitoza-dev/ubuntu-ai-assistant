@@ -342,3 +342,59 @@ Especificação: `docs/natural-actions-roadmap.md`.
   segurança;
 - continuar acumulando pequenas melhorias na branch `develop/v2.3` e publicar
   somente quando houver um novo conjunto relevante.
+
+
+## Continuação em 9 de setembro de 2026 (em desenvolvimento)
+
+- corrigidas consultas de data com saudação e o pedido `date`, usando o relógio
+  local em cada consulta, sem depender da IA;
+- consultas sobre datas históricas e pedidos de agendamento não são tratados
+  como pedidos da data atual;
+- manual básico offline disponível em Recursos e ajuda → Abrir manual e pelo
+  chat com “abrir manual”; fonte distribuída junto ao pacote;
+- manual documentado também em `docs/manual-basico.md`;
+- agenda pessoal de compromissos ainda não implementada; agendamentos atuais
+  correspondem a tarefas do runtime de automação;
+- Central diária inteligente, recorrência e expansão dos diagnósticos continuam
+  pendentes. Nenhuma nova versão publicada ou instalada nesta etapa.
+- validação: suíte completa com 1.280 testes aprovados fora do isolamento;
+  três casos adicionais de roteamento validados separadamente; Ruff e verificações
+  de arquitetura aprovados. Interface gráfica ainda depende de homologação visual.
+
+
+## Agenda diária e manual — continuação em 9 de setembro de 2026
+
+A etapa anterior foi ampliada, ainda sem alterar a instalação 2.3.11:
+
+- Agenda diária no menu abre um editor de compromissos pessoais por dia;
+- criar, editar, concluir, cancelar e reabrir preservam os registros em
+  `~/.ubuntu_ai/agenda.db` com permissão 0600;
+- chat gráfico aceita “minha agenda hoje” e “agende Consulta amanhã às 14:30”;
+- compromissos permanecem locais mesmo com um destino SSH selecionado;
+- lembretes na conversa são consultados a cada 30 segundos enquanto o aplicativo
+  estiver aberto; avisos vencidos não apresentados são recuperados ao reabrir;
+- mostrar um lembrete não conclui o compromisso. O aviso é persistido após a
+  apresentação; mudanças de horário preservam o novo aviso;
+- manual agora possui janela por assuntos, instruções de agenda e cópia navegável
+  em `docs/manual-basico.md`;
+- verificação real de widgets Tk passou com banco temporário, incluindo salvar,
+  editar e concluir. Homologação visual pelo usuário continua pendente;
+- próximos passos: homologação da agenda/manual e Central diária inteligente.
+  Recorrência, antecedência e serviço de avisos com o aplicativo fechado não fazem
+  parte desta etapa. Instalação e publicação continuam para uma atualização futura.
+- validação final desta etapa: 1.310 testes aprovados, Ruff, arquitetura e
+  consistência da versão 2.3.11 aprovados; smoke test Tk com dados temporários
+  aprovado. Nenhum compromisso pessoal foi criado durante a validação.
+
+
+## Pausa solicitada pelo usuário — 9 de setembro de 2026
+
+- trabalho salvo localmente na branch `develop/v2.3`; sem push, publicação ou
+  atualização do aplicativo instalado;
+- ao retornar, partir da agenda diária, do manual integrado e da correção de data
+  descritos acima; não refazer as implementações já validadas;
+- próximo passo: homologar visualmente agenda/manual e definir a próxima entrega
+  da Central diária inteligente; preparar atualização somente na etapa adequada;
+- o arquivo local `:memory:.ses` já existia antes desta sessão e foi preservado
+  fora do commit por ser um artefato de sessão, não código do projeto;
+- o usuário pausou o trabalho para atuar em outro projeto.

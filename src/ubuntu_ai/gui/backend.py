@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+import sqlite3
 from dataclasses import dataclass, replace
 
+from ubuntu_ai.agenda import AgendaService
 from ubuntu_ai.agent_loop.models import LoopSnapshot
 from ubuntu_ai.agents import default_agent_profiles
 from ubuntu_ai.agents.orchestration import OrchestrationGoal
@@ -55,6 +57,14 @@ class GUIBackend:
         self._conversation_context = ReadOnlyConversationContext()
         self._diagnostic_exporter = SanitizedDiagnosticExporter()
         self._diagnostic_export_pending = False
+
+    @property
+    def agenda(self) -> AgendaService:
+        service = getattr(self, "_agenda", None)
+        if service is None:
+            service = AgendaService()
+            self._agenda = service
+        return service
 
     @property
     def selected_target(self) -> str:
@@ -117,6 +127,13 @@ class GUIBackend:
 
     def route(self, request: str) -> InteractionDecision:
         """Classifica a solicitação antes de acionar qualquer executor."""
+
+        try:
+            agenda_response = self.agenda.respond(request)
+        except (OSError, sqlite3.Error):
+            agenda_response = "Não foi possível acessar a agenda pessoal local. Tente novamente."
+        if agenda_response is not None:
+            return InteractionDecision(InteractionRoute.LOCAL, agenda_response)
 
         normalized_request = OperationalQueryResponder._normalize(request)
         if normalized_request in {"exporte um diagnostico", "exporte o diagnostico"}:

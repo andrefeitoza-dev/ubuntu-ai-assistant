@@ -1,5 +1,13 @@
 # Changelog
 
+## Em desenvolvimento
+
+- agenda pessoal diária local com criação, edição, conclusão, cancelamento e reabertura;
+- consultas e criação de compromissos pelo chat gráfico, sem IA ou execução de comandos;
+- lembretes na conversa com o aplicativo aberto e recuperação dos avisos vencidos;
+- manual offline navegável por assuntos, incluindo agenda e seus limites;
+- consultas de data com saudação e `date` usam o relógio real do Ubuntu.
+
 ## [2.3.11] - 2026-09-08
 
 ### Adicionado

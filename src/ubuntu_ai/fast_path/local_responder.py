@@ -14,6 +14,7 @@ from ubuntu_ai.fast_path.care import CareDiagnosticResponder
 from ubuntu_ai.fast_path.identity import AssistantIdentityResponder
 from ubuntu_ai.fast_path.linux_commands import LinuxCommandCatalog
 from ubuntu_ai.fast_path.linux_knowledge import LinuxKnowledgeResponder
+from ubuntu_ai.fast_path.manual import manual_response
 from ubuntu_ai.fast_path.runtime_status import RuntimeStatusResponder
 from ubuntu_ai.fast_path.software import InstalledSoftwareResponder
 from ubuntu_ai.fast_path.system_facts import SystemFactResponder
@@ -58,6 +59,10 @@ class LocalResponder:
         "qual a data de hoje",
         "hoje e que dia",
         "data de hoje",
+        "date",
+        "data",
+        "qual a data atual",
+        "qual e a data atual",
     }
     _MONTH_REQUESTS = {
         "que mes estamos",
@@ -132,14 +137,11 @@ class LocalResponder:
         if normalized in cls._DATE_REQUESTS:
             return True
 
-        words = set(normalized.split())
-        current = {"atual", "atuais", "hoje", "agora", "estamos"}
-        request = {"mostre", "mostrar", "exiba", "exibir", "informe", "qual", "que"}
-
-        if "data" in words and (words & current or words & request):
-            return True
-
-        return {"dia", "mes"} <= words and bool(words & (current | request))
+        return bool(re.fullmatch(
+            r"(?:mostre|mostrar|exiba|exibir|informe) (?:o |a )?"
+            r"(?:data(?: de hoje| atual)?|dia e (?:o )?mes atua(?:l|is))",
+            normalized,
+        ))
 
     @classmethod
     def _is_month_request(cls, normalized: str) -> bool:
@@ -201,6 +203,13 @@ class LocalResponder:
 
     def respond(self, request: str) -> LocalResponse | None:
         normalized = self._normalize(request)
+        normalized = re.sub(r"^(?:(?:bom dia|boa tarde|boa noite|ola|oi) )+", "", normalized)
+        normalized = re.sub(r"^por favor ", "", normalized)
+        normalized = re.sub(r" por favor$", "", normalized)
+
+        manual = manual_response(normalized)
+        if manual is not None:
+            return LocalResponse(manual)
 
         identity_response = self._identity.respond(normalized)
         if identity_response is not None:

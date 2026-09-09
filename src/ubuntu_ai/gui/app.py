@@ -8,6 +8,7 @@ from time import perf_counter
 from tkinter import messagebox, simpledialog
 
 from ubuntu_ai.agent_loop.models import LoopSnapshot, LoopState
+from ubuntu_ai.gui.agenda_controller import AgendaControllerMixin
 from ubuntu_ai.gui.automation_panel import (
     build_automation_panel,
     summary_text,
@@ -80,6 +81,7 @@ from ubuntu_ai.remote.diagnostics import RemoteSystemContext
 
 
 class UbuntuAIApp(
+    AgendaControllerMixin,
     VoiceControllerMixin,
     FirstRunControllerMixin,
     NavigationControllerMixin,
@@ -134,6 +136,7 @@ class UbuntuAIApp(
             add="+",
         )
         self._show_welcome()
+        self.root.after(1000, self._poll_agenda)
 
     @staticmethod
     def _icon_candidates() -> tuple[Path, ...]:
@@ -168,6 +171,7 @@ class UbuntuAIApp(
             window_icon=self._window_icon,
             on_toggle_navigation=self._toggle_navigation_menu,
             on_show_capabilities=self._open_resources_from_menu,
+            on_show_agenda=self._open_agenda,
             on_show_care=self._open_care_from_menu,
             on_show_automation=self._open_automation_from_menu,
             on_toggle_remote=self._open_remote_from_menu,
@@ -565,6 +569,7 @@ class UbuntuAIApp(
             on_motion=self._schedule_capability_detail,
             on_leave=self._cancel_capability_detail,
             on_activate=self._activate_capability,
+            on_manual=self._open_manual,
         )
         self._resources_listbox = widgets.listbox
         self._resources_detail_label = widgets.detail

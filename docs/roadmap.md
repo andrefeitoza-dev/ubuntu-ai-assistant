@@ -530,7 +530,7 @@ execução local, transparência e confirmação proporcional ao risco.
 - [ ] documentar voz, painel Cuidados, arquivos, aplicativos e atualizações;
 - [ ] explicar confirmações, níveis de risco, `pkexec`/`sudo` e limites de permissão;
 - [ ] documentar a instalação e configuração gráfica do Ollama e dos modelos de voz;
-- [ ] adicionar um acesso “Abrir manual” dentro do assistente;
+- [x] adicionar um acesso “Abrir manual” dentro do assistente;
 - [ ] publicar e validar o manual navegável no GitHub junto à próxima release relevante;
 - [ ] revisar instalação, solução de problemas e exemplos antes da publicação.
 
@@ -559,8 +559,8 @@ nova versão quando compuserem um conjunto relevante e homologado.
    - [ ] pesquisar por nome, conteúdo, tipo e data;
    - [ ] organizar, renomear, compactar e localizar duplicados com prévia reversível.
 5. **Manual integrado ao aplicativo**
-   - [ ] criar acesso ao manual pela interface e por perguntas naturais;
-   - [ ] cobrir instalação, voz, modelos, arquivos, aplicativos, segurança e automações.
+   - [x] criar acesso ao manual pela interface e por perguntas naturais;
+   - [x] cobrir instalação, voz, modelos, arquivos, aplicativos, segurança e automações.
 6. **Rotinas e automações**
    - [ ] criar rotinas recorrentes visíveis, pausáveis e auditáveis;
    - [ ] exigir autorização específica para qualquer etapa administrativa.
@@ -570,3 +570,15 @@ nova versão quando compuserem um conjunto relevante e homologado.
 8. **Melhorias contínuas de voz**
    - [ ] aprimorar naturalidade, interrupção, acessibilidade e escolha de vozes;
    - [ ] manter entrada local privada e indicar claramente qualquer serviço online.
+
+
+### Agenda pessoal diária (em desenvolvimento, ainda não publicada)
+
+- [x] criar, editar, concluir, cancelar e reabrir compromissos persistidos localmente;
+- [x] consultar dias e registrar compromissos pelo chat da interface gráfica;
+- [x] usar o relógio e fuso do Ubuntu, sem respostas inventadas pela IA;
+- [x] avisar compromissos vencidos na conversa enquanto o assistente estiver aberto;
+- [x] recuperar avisos ainda não exibidos após reabrir o aplicativo;
+- [x] incluir manual offline navegável com exemplos e limites;
+- [ ] homologar visualmente com o usuário antes de instalar/publicar;
+- [ ] avaliar recorrência, antecedência e avisos com o aplicativo fechado.

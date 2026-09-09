@@ -116,6 +116,7 @@ def build_main_interface(
     on_voice: Callable[[], None],
     on_toggle_speech: Callable[[], None],
     on_submit: Callable[[], None],
+    on_show_agenda: Callable[[], None] | None = None,
 ) -> InterfaceWidgets:
     header = tk.Frame(
         root,
@@ -261,7 +262,21 @@ def build_main_interface(
         (resources_button, on_show_capabilities),
         (care_button, on_show_care),
     )
-    navigation_buttons = tuple(button for button, _action in navigation_options)
+    if on_show_agenda is not None:
+        agenda_button = tk.Button(
+            navigation_menu, text="Agenda diária", command=on_show_agenda,
+            bg=BACKGROUND, fg=TEXT_MUTED, activebackground=SURFACE_HOVER,
+            activeforeground=TEXT, relief=tk.FLAT, borderwidth=0,
+            cursor="hand2", font=FONT_SMALL, padx=8, pady=4,
+        )
+        agenda_button.pack(fill=tk.X, pady=1)
+        # Foco percorre os tópicos; só a ativação explícita abre esta janela.
+        buttons = tuple(button for button, _action in navigation_options) + (agenda_button,)
+        agenda_button.bind("<Down>", lambda _event: buttons[0].focus_set() or "break")
+        agenda_button.bind("<Up>", lambda _event: buttons[-2].focus_set() or "break")
+    else:
+        buttons = tuple(button for button, _action in navigation_options)
+    navigation_buttons = buttons
     for index, (button, action) in enumerate(navigation_options):
         button.bind("<FocusIn>", lambda _event, callback=action: callback(), add="+")
         button.bind(
@@ -444,6 +459,7 @@ def apply_busy_state(
     send_button: object,
     request_entry: object,
     on_submit: Callable[[], None],
+    on_show_agenda: Callable[[], None] | None = None,
     on_cancel: Callable[[], None],
 ) -> None:
     if busy:

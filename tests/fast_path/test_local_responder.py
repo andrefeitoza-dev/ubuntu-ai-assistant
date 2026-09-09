@@ -15,6 +15,10 @@ def responder() -> LocalResponder:
     "phrase",
     [
         "que dia é hoje?",
+        "bom dia, que dia é hoje?",
+        "Olá! Qual a data de hoje, por favor?",
+        "date",
+        "data",
         "Qual a data de hoje?",
         "hoje é que dia",
         "mostre o dia e mês atuais",
@@ -201,3 +205,27 @@ def test_slow_computer_reports_when_metrics_are_healthy() -> None:
 
     assert response is not None
     assert "não indicam sobrecarga elevada" in response.text
+
+
+@pytest.mark.parametrize("phrase", [
+    "qual a data da independência do Brasil?",
+    "agende um backup para a data de hoje",
+    "date -s 2020-12-20",
+])
+def test_other_dates_are_not_replaced_with_today(responder, phrase):
+    assert not responder._is_date_request(responder._normalize(phrase))
+
+
+def test_clock_is_read_again_for_each_request():
+    moments = iter([datetime(2026, 9, 9, 23, 59), datetime(2026, 9, 10, 0, 0)])
+    responder = LocalResponder(lambda: next(moments))
+    assert "9 de setembro" in responder.respond("date").text
+    assert "10 de setembro" in responder.respond("bom dia, que dia é hoje?").text
+
+
+@pytest.mark.parametrize("phrase", ["abrir manual", "como usar o assistente"])
+def test_manual_is_available_offline(responder, phrase):
+    response = responder.respond(phrase)
+    assert response.route == "local"
+    assert "Agenda, tarefas e automações" in response.text
+    assert "Confirmações e permissões" in response.text
