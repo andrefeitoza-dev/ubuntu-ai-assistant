@@ -29,11 +29,11 @@ class SafeFileOperationPlanner:
         re.IGNORECASE,
     )
     _TRANSFER = re.compile(
-        r"^(copie|mova)\s+(?:o\s+)?arquivo\s+(.+?)\s+de\s+(.+?)\s+para\s+(.+)$",
+        r"^(copie|copiar|mova|mover)\s+(?:o\s+)?arquivo\s+(.+?)\s+de\s+(.+?)\s+para\s+(.+)$",
         re.IGNORECASE,
     )
     _RENAME = re.compile(
-        r"^renomeie\s+(?:o\s+arquivo|a\s+pasta)\s+(.+?)\s+para\s+(.+)$",
+        r"^(?:renomeie|renomear)\s+(?:(?:o|a)\s+)?(?:arquivo|pasta)\s+(.+?)\s+para\s+(.+)$",
         re.IGNORECASE,
     )
     _TRASH = re.compile(
@@ -42,7 +42,8 @@ class SafeFileOperationPlanner:
         re.IGNORECASE,
     )
     _INTENT = re.compile(
-        r"^(?:(?:crie|criar)\s+.*(?:pasta|arquivo)|copie|mova|renomeie|envie|remova|apague|delete|exclua)\b",
+        r"^(?:(?:crie|criar)\s+.*(?:pasta|arquivo)|copie|copiar|mova|mover|"
+        r"renomeie|renomear|envie|remova|apague|delete|exclua)\b",
         re.IGNORECASE,
     )
     _FOLDERS = {
@@ -132,7 +133,7 @@ class SafeFileOperationPlanner:
             destination = destination_dir / name.strip()
             if not source.is_file() or source.is_symlink() or destination.exists():
                 return None
-            executable = "cp" if operation.casefold() == "copie" else "mv"
+            executable = "cp" if operation.casefold() in {"copie", "copiar"} else "mv"
             title = "Copiar arquivo" if executable == "cp" else "Mover arquivo"
             return self._plan(
                 title,

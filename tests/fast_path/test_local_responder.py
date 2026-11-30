@@ -18,7 +18,6 @@ def responder() -> LocalResponder:
         "bom dia, que dia é hoje?",
         "Olá! Qual a data de hoje, por favor?",
         "date",
-        "data",
         "Qual a data de hoje?",
         "hoje é que dia",
         "mostre o dia e mês atuais",

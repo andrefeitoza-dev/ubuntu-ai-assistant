@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 import unicodedata
 from pathlib import Path
 
@@ -18,7 +19,10 @@ class CapabilityActionPlanner:
 
         words = set(normalized.split())
 
-        if (
+        pdf_query = re.fullmatch(
+            r"(?:arquivos? )?pdfs? (?:em|na pasta) (?:documentos|documents)", normalized,
+        )
+        if pdf_query or (
             words & {"pdf", "pdfs"}
             and words & {"documentos", "documents"}
             and words & {"localize", "encontre", "procure", "busque", "mostre"}
@@ -63,8 +67,11 @@ class CapabilityActionPlanner:
 
         if (
             words & {"processo", "processos"}
-            and "memoria" in words
+            and words & {"memoria", "ram"}
             and words & {"mais", "maior", "usam", "uso", "consumo"}
+            and normalized.startswith((
+                "quais ", "qual ", "mostre ", "liste ", "exiba ", "processos ", "processo ",
+            ))
         ):
             return self._plan(
                 goal="Mostrar processos por uso de memória",

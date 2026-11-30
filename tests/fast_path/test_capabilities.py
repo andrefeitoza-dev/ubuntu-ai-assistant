@@ -1,4 +1,7 @@
-from ubuntu_ai.fast_path import CapabilityCatalog
+from importlib.resources import files
+
+from ubuntu_ai.fast_path import CapabilityCatalog, LocalResponder
+from ubuntu_ai.fast_path.query_text import normalize_query
 
 
 def test_capability_catalog_exposes_all_main_areas() -> None:
@@ -15,6 +18,43 @@ def test_capability_catalog_exposes_all_main_areas() -> None:
     assert "comandos por voz" in response
     assert "configuração da IA" in response
     assert "Em evolução:" not in response
+
+
+def test_every_capability_area_has_a_short_subject_with_examples():
+    catalog = CapabilityCatalog()
+    assert {topic.code for topic in catalog.topics} == set(catalog._TOPIC_TERMS)
+    for terms in catalog._TOPIC_TERMS.values():
+        for term in terms:
+            assert catalog.subject_examples(term)
+
+
+def test_all_short_terms_printed_in_the_book_offer_options_in_the_local_responder():
+    book = files("ubuntu_ai.fast_path").joinpath("livro-de-funcoes.md").read_text(encoding="utf-8")
+    labels = [line for line in book.splitlines() if line.startswith("Termos para explorar: ")]
+    assert len(labels) == book.count("\n## ")
+    responder = LocalResponder()
+    for label in labels:
+        for term in label.split("`")[1::2]:
+            examples = CapabilityCatalog.subject_examples(normalize_query(term))
+            result = responder.respond(term)
+            assert examples and result is not None, term
+            assert all(f"• {example}" in result.text for example in examples), term
+
+
+def test_book_terms_offer_requests_about_the_named_function():
+    examples = {
+        "bateria": "Quanto resta de bateria?",
+        "cpu": "Qual processador eu tenho?",
+        "data": "Qual a data de hoje?",
+        "logs": "Mostre os logs do serviço Docker.",
+        "pdf": "Localize arquivos PDF em Documentos.",
+        "renomear": "Renomeie o arquivo orçamento.pdf para orçamento-novo.pdf.",
+        "lembretes": "Como editar um compromisso?",
+        "progresso": "Como acompanhar uma automação?",
+        "audio": "Como ouvir as respostas?",
+    }
+    for term, example in examples.items():
+        assert example in CapabilityCatalog.subject_examples(term)
 
 
 def test_capability_catalog_accepts_natural_requests_for_question_examples() -> None:

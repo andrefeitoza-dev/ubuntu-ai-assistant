@@ -3,7 +3,7 @@ from types import SimpleNamespace
 from ubuntu_ai.context import SystemHealthService, SystemMetrics
 from ubuntu_ai.execution.mode import execution_mode
 from ubuntu_ai.execution.permissions import capability_permissions
-from ubuntu_ai.fast_path import LocalResponder
+from ubuntu_ai.fast_path import InstalledSoftwareResponder, LocalResponder
 from ubuntu_ai.gui.backend import GUIBackend
 from ubuntu_ai.gui.conversation_context import ReadOnlyConversationContext
 from ubuntu_ai.gui.learned_queries import LearnedQueries
@@ -118,6 +118,7 @@ def test_single_word_followup_refines_last_local_topic(tmp_path):
     used = backend.route("E em uso?")
     assert "Memória RAM em uso" in used.response
     assert "Memória RAM disponível" in backend.route("E a RAM livre?").response
+    assert "GiB no total" in backend.route("E a RAM?").response
 
     disk = backend.route("E o disco?")
     assert "80.0 GiB livres" in disk.response
@@ -125,6 +126,20 @@ def test_single_word_followup_refines_last_local_topic(tmp_path):
     backend._selected_target = "servidor"
     blocked = backend.route("E livre?")
     assert "destino mudou" in blocked.response
+
+
+def test_inventory_phrase_in_chat_runs_the_query_without_an_extra_turn(tmp_path):
+    backend = _backend_with_aliases(tmp_path / "aliases.db")
+    software = InstalledSoftwareResponder(lambda: (("firefox", "1.0"),))
+    backend._router = InteractionRouter(local_responder=LocalResponder(software=software))
+
+    assert "O que você gostaria de fazer?" in backend.route("programas").response
+    full = backend.route("Mostre os programas instalados.")
+    for request in ("Programas instalados", "programa instalado?"):
+        short = backend.route(request)
+        assert short.route == full.route == InteractionRoute.LOCAL
+        assert short.response == full.response
+        assert "firefox — 1.0" in short.response
 
 
 def test_teaches_and_forgets_persistent_read_only_alias(tmp_path):

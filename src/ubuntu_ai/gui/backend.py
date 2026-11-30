@@ -143,6 +143,10 @@ class GUIBackend:
         if learned_response is not None:
             return InteractionDecision(InteractionRoute.LOCAL, learned_response)
 
+        options = CapabilityCatalog.subject_options(normalize_query(request))
+        if options is not None:
+            return InteractionDecision(InteractionRoute.LOCAL, options)
+
         try:
             agenda_response = self.agenda.respond(request)
         except (OSError, sqlite3.Error):
@@ -315,7 +319,10 @@ class GUIBackend:
 
     @staticmethod
     def is_system_fact_request(request: str) -> bool:
-        return SystemFactResponder.matches(request)
+        return (
+            not CapabilityCatalog.subject_examples(normalize_query(request))
+            and SystemFactResponder.matches(request)
+        )
 
     def selected_system_fact(self, request: str, *, target_name: str | None = None) -> str:
         """Consulta o destino selecionado sem misturar contexto local e remoto."""
@@ -432,6 +439,7 @@ class GUIBackend:
             "faca um diagnostico do servidor escolhido",
             "faca um diagnostico do servidor selecionado",
             "diagnosticar o servidor selecionado",
+            "diagnostico do servidor selecionado",
             "verifique o servidor selecionado",
             "diagnostique o destino ssh selecionado",
         }

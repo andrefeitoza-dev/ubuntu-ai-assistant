@@ -147,6 +147,6 @@ def test_care_button_and_typed_update_question_share_the_same_topic() -> None:
     assert GUIBackend.is_update_query("Mostre as atualizações disponíveis") is True
     assert GUIBackend.is_update_query("Mostre as atualizações") is True
     assert GUIBackend.is_update_query("Atualizações disponíveis") is True
-    assert GUIBackend.is_update_query("Atualizações") is True
+    assert GUIBackend.is_update_query("Atualizações") is False
     assert GUIBackend.is_update_query("Atualize os programas") is False
     assert GUIBackend.is_update_query("Execute as atualizações") is False

@@ -1,3 +1,5 @@
+import pytest
+
 from ubuntu_ai.fast_path import InstalledSoftwareResponder
 
 
@@ -32,3 +34,28 @@ def test_conceptual_package_question_continues_to_chat() -> None:
     responder = InstalledSoftwareResponder(packages)
 
     assert responder.respond("como listar programas instalados") is None
+
+
+@pytest.mark.parametrize("request_text", (
+    "programas instalados",
+    "programa instalado",
+    "aplicativo instalado aqui",
+    "pacote instalado",
+    "apps instalados no meu computador",
+    "pacotes que ja estao instalados",
+    "me mostra os aplicativos instalados",
+))
+def test_clear_inventory_phrases_return_the_same_list(request_text: str) -> None:
+    responder = InstalledSoftwareResponder(packages)
+    assert responder.respond(request_text) == responder.respond("mostre os programas instalados")
+
+
+@pytest.mark.parametrize("request_text", (
+    "programas",
+    "programa",
+    "o firefox esta instalado",
+    "mostre os programas instalados e desinstale o firefox",
+    "quais programas instalados usam mais memoria",
+))
+def test_inventory_does_not_capture_unspecified_or_combined_requests(request_text: str) -> None:
+    assert InstalledSoftwareResponder(packages).respond(request_text) is None

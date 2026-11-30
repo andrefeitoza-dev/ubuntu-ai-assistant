@@ -309,6 +309,165 @@ class CapabilityCatalog:
         "mostre suas capacidades",
     }
 
+    _TOPIC_TERMS = {
+        "01": ("computador", "meu pc", "hardware", "cpu", "processador"),
+        "02": ("ubuntu", "sistema operacional", "kernel"),
+        "03": ("diagnostico", "cuidados", "lentidao", "desempenho do pc"),
+        "04": ("comandos linux", "comandos", "chmod"),
+        "05": ("arquivo", "arquivos", "pasta", "pastas", "pdf"),
+        "06": ("processos", "desempenho"),
+        "07": ("disco", "discos", "armazenamento", "espaco", "particoes"),
+        "08": ("rede", "ip", "servidor", "servidores", "ssh"),
+        "09": ("servicos", "logs", "systemctl"),
+        "10": ("pacotes", "aplicativos", "atualizacoes", "apt"),
+        "11": ("docker", "python"),
+        "12": ("desktop", "area de trabalho"),
+        "13": ("navegador", "downloads", "documentos", "calculadora", "libreoffice"),
+        "14": ("automacoes", "automacao"),
+        "15": ("tarefas", "agendamentos"),
+        "16": ("agentes", "multiagente"),
+        "17": ("linux", "systemd", "voz", "microfone"),
+        "18": ("configuracoes", "plugins", "perfis", "aprendizado"),
+        "19": ("ollama", "modelo de ia", "instalacao do assistente"),
+        "20": ("vs code", "vscode", "visual studio code"),
+    }
+    _SUBJECT_OPTIONS = {
+        ("data", "calendario", "dia", "hoje"): (
+            "Qual a data de hoje?",
+            "Que mês estamos?",
+            "Minha agenda hoje.",
+        ),
+        ("hora", "horas", "horario", "relogio"): (
+            "Que horas são?",
+            "Qual a data de hoje?",
+            "Mostre o tempo de atividade.",
+        ),
+        ("processador", "cpu"): (
+            "Qual processador eu tenho?",
+            "Por que meu computador está lento?",
+        ),
+        ("bateria", "carga"): (
+            "Quanto resta de bateria?",
+            "Mostre um resumo deste computador.",
+        ),
+        ("kernel", "sistema operacional"): (
+            "Qual é o kernel deste computador?",
+            "Qual é a versão do Ubuntu?",
+        ),
+        ("disco", "espaco", "armazenamento"): (
+            "Quanto ainda resta de espaço no disco?",
+            "Mostre meus discos.",
+            "Qual pasta ocupa mais espaço?",
+        ),
+        ("processo", "processos", "desempenho"): (
+            "Quantos processos estão rodando?",
+            "Quais processos usam mais memória?",
+            "Mostre o tempo de atividade.",
+        ),
+        ("servico", "servicos", "falha", "logs", "journalctl", "systemctl"): (
+            "Existem serviços com falha?",
+            "Mostre os logs do serviço Docker.",
+            "Explique como funciona o systemd.",
+        ),
+        ("programas", "pacotes", "aplicativos", "apps"): (
+            "Quais programas tenho instalados?",
+            "Quais atualizações estão disponíveis?",
+            "Atualize os pacotes.",
+        ),
+        ("firefox", "navegador firefox"): (
+            "Abra o Firefox.",
+            "Como instalar o Firefox?",
+        ),
+        ("ram", "memoria", "memoria ram"): (
+            "RAM total.",
+            "Quanto de RAM ainda resta?",
+            "Quanto de RAM meu PC está usando?",
+        ),
+        ("agenda", "agenda diaria", "compromisso", "compromissos", "minha agenda"): (
+            "Minha agenda hoje.",
+            "Minha agenda amanhã.",
+            "Agende Consulta amanhã às 14:30.",
+        ),
+        ("lembrete", "lembretes", "editar compromisso", "cancelar compromisso"): (
+            "Minha agenda hoje.",
+            "Agende Consulta amanhã às 14:30.",
+            "Como editar um compromisso?",
+        ),
+        ("atualizacoes", "apt"): (
+            "Quais atualizações estão disponíveis?",
+            "Atualize os pacotes.",
+        ),
+        ("voz", "microfone", "audio", "leitura em voz alta"): (
+            "Como usar o microfone?",
+            "Como ouvir as respostas?",
+        ),
+        ("downloads",): (
+            "Abra a pasta Downloads.",
+            "Cadê o arquivo orçamento.pdf?",
+        ),
+        ("documentos", "pdf", "pdfs"): (
+            "Abra a pasta Documentos.",
+            "Localize arquivos PDF em Documentos.",
+        ),
+        ("arquivo", "arquivos", "buscar arquivo", "pasta", "pastas", "tamanho da pasta"): (
+            "Cadê o arquivo orçamento.pdf?",
+            "Qual pasta ocupa mais espaço?",
+            "Crie uma pasta Projetos.",
+        ),
+        ("copia", "copiar", "mover", "renomear", "organizar arquivos"): (
+            "Copie o arquivo orçamento.pdf de Documentos para Downloads.",
+            "Mova o arquivo orçamento.pdf de Downloads para Documentos.",
+            "Renomeie o arquivo orçamento.pdf para orçamento-novo.pdf.",
+        ),
+        ("docker",): (
+            "O Docker está instalado?",
+            "Mostre os logs do serviço Docker.",
+            "Como instalar o Docker?",
+        ),
+        ("python",): (
+            "Qual a versão do Python?",
+            "Como criar um ambiente virtual Python?",
+        ),
+        ("rede", "ip", "ssh", "servidor", "servidores"): (
+            "Qual é meu IP?",
+            "O serviço SSH está ativo?",
+            "Diagnostique o servidor selecionado.",
+        ),
+        ("atalhos", "atalho", "contexto", "repetir consulta"): (
+            "Repita a consulta.",
+            "Aprenda atalho capacidade = espaço livre no disco.",
+            "Esqueça atalho capacidade.",
+        ),
+        ("central", "resumo diario", "painel diario"): (
+            "Central diária.",
+            "Minha agenda hoje.",
+            "Quais atualizações estão disponíveis?",
+        ),
+        ("tarefa", "tarefas", "automacoes", "automacao", "progresso",
+         "pausar tarefa", "retomar tarefa", "cancelar tarefa"): (
+            "Mostre minhas automações.",
+            "Mostre meus agendamentos.",
+            "Como acompanhar uma automação?",
+        ),
+        ("auditoria", "historico", "assistente"): (
+            "Mostre o histórico de ações.",
+            "Qual é a versão do assistente?",
+        ),
+        ("chmod", "permissoes"): (
+            "Explique o comando chmod.",
+            "Mostre os principais comandos Linux.",
+        ),
+        ("systemd",): (
+            "Explique como funciona o systemd.",
+            "Existem serviços com falha?",
+        ),
+    }
+    _TOPIC_BY_TERM = {term: code for code, terms in _TOPIC_TERMS.items() for term in terms}
+    _EXAMPLES_BY_TOPIC = {topic.code: topic.examples for topic in _TOPICS}
+    _EXAMPLES_BY_TERM = {
+        term: examples for terms, examples in _SUBJECT_OPTIONS.items() for term in terms
+    }
+
     @property
     def topics(self) -> tuple[CapabilityTopic, ...]:
         return self._TOPICS
@@ -318,7 +477,25 @@ class CapabilityCatalog:
             return self.render()
         if request.startswith("ajuda sobre "):
             return self.detail(request.removeprefix("ajuda sobre "))
-        return None
+        return self.subject_options(request)
+
+    @classmethod
+    def subject_examples(cls, request: str) -> tuple[str, ...]:
+        request = request.removeprefix("sobre ").removeprefix("ajuda com ")
+        examples = cls._EXAMPLES_BY_TERM.get(request)
+        if examples is not None:
+            return examples
+        return cls._EXAMPLES_BY_TOPIC.get(cls._TOPIC_BY_TERM.get(request, ""), ())
+
+    @classmethod
+    def subject_options(cls, request: str) -> str | None:
+        """Sugere frases para um assunto isolado, sem inferir uma ação."""
+        examples = cls.subject_examples(request)
+        if not examples:
+            return None
+        lines = ["O que você gostaria de fazer? Você pode pedir:"]
+        lines.extend(f"• {example}" for example in examples)
+        return "\n".join(lines)
 
     def render(self) -> str:
         lines = ["O que o Ubuntu AI Assistant pode fazer:"]

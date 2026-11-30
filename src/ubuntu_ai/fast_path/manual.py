@@ -8,7 +8,7 @@ def function_book_sections() -> tuple[tuple[str, str], ...]:
     sections = []
     for chapter in ("\n" + text).split("\n## ")[1:]:
         title, _, body = chapter.partition("\n")
-        sections.append((title, body.replace("**", "").strip()))
+        sections.append((title, body.replace("**", "").replace("`", "").strip()))
     return tuple(sections)
 
 
@@ -141,6 +141,16 @@ def manual_response(normalized: str) -> str | None:
             "Livro de funções do Ubuntu AI Assistant\n\n"
             "Abra Recursos e ajuda → Abrir manual para ver o livro e os exemplos.\n\n"
             + chapters
+        )
+    if normalized == "como editar um compromisso":
+        return (
+            "Abra Agenda diária, selecione a data e o compromisso, e clique em Editar. "
+            "Você também pode concluir, cancelar ou reabrir o compromisso nessa janela."
+        )
+    if normalized == "como acompanhar uma automacao":
+        return (
+            "Abra Agentes e progresso para ver o estado da tarefa e os controles disponíveis "
+            "para pausar, retomar ou cancelar."
         )
     if normalized in {
         "como usar a voz", "como usar o microfone", "como falar com o assistente",

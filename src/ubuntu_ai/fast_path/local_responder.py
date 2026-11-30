@@ -157,6 +157,10 @@ class LocalResponder:
         if manual is not None:
             return LocalResponse(manual)
 
+        capability_response = self._capabilities.respond(normalized)
+        if capability_response is not None:
+            return LocalResponse(capability_response)
+
         identity_response = self._identity.respond(normalized)
         if identity_response is not None:
             return LocalResponse(identity_response)
@@ -194,10 +198,6 @@ class LocalResponder:
         ):
             current = self._now()
             return LocalResponse(f"Agora são {current:%H:%M}.")
-
-        capability_response = self._capabilities.respond(normalized)
-        if capability_response is not None:
-            return LocalResponse(capability_response)
 
         command_response = self._commands.respond(normalized)
         if command_response is not None:

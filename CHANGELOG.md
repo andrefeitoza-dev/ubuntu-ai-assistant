@@ -19,6 +19,9 @@
 - o reconhecimento de variações em português cobre também agenda, tarefas,
   diagnóstico por SSH, abertura de aplicativos e pastas, manutenção e ajuda.
 - Livro de Funções disponível no manual offline e na documentação navegável.
+- assuntos digitados isoladamente mostram opções de pedidos relacionados.
+- consultas curtas com intenção clara, como “programas instalados” e “espaço
+  livre”, vão direto à resposta. “Arquivos PDF em Documentos” já indica a busca.
 
 ## [2.3.11] - 2026-09-08
 

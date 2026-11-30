@@ -15,7 +15,6 @@ class OperationalQueryResponder:
     """Consulta estado operacional sem executar alterações."""
 
     _UPDATES = {
-        "atualizacoes",
         "atualizacoes disponiveis",
         "liste as atualizacoes",
         "liste as atualizacoes disponiveis",

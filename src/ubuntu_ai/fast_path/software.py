@@ -1,11 +1,22 @@
 from __future__ import annotations
 
+import re
 import subprocess
 from collections.abc import Callable
 
 
 class InstalledSoftwareResponder:
     """Consulta pacotes Debian instalados com uma operação local somente de leitura."""
+
+    _INVENTORY_REQUEST = re.compile(
+        r"(?:(?:quais(?: sao)?|liste|listar|mostre|mostrar|me mostre|exiba|exibir|"
+        r"ver|veja|consulte|consultar|me mostra|lista d[eo]s?) )?"
+        r"(?:(?:os|as|meus|minhas) )?"
+        r"(?:programas?|aplicativos?|apps?|pacotes?|softwares?) "
+        r"(?:(?:que )?(?:ja )?(?:(?:eu )?tenho|esta|estao|foi|foram) )?"
+        r"instalad[oa]s?(?: (?:no (?:ubuntu|sistema|(?:meu )?computador|meu pc)|"
+        r"neste computador|na minha maquina|aqui))?"
+    )
 
     def __init__(
         self,
@@ -17,9 +28,7 @@ class InstalledSoftwareResponder:
         self._preview_limit = preview_limit
 
     def respond(self, request: str) -> str | None:
-        if request.startswith(("como ", "explique ")):
-            return None
-        if not self._is_inventory_request(request):
+        if not self._INVENTORY_REQUEST.fullmatch(request):
             return None
 
         try:
@@ -46,26 +55,6 @@ class InstalledSoftwareResponder:
             )
         lines.append("Consulta somente de leitura; nenhum pacote foi alterado.")
         return "\n".join(lines)
-
-    @staticmethod
-    def _is_inventory_request(request: str) -> bool:
-        installed = any(word in request for word in ("instalado", "instalados", "instaladas"))
-        software = any(
-            word in request
-            for word in (
-                "programa",
-                "programas",
-                "aplicativo",
-                "aplicativos",
-                "pacote",
-                "pacotes",
-            )
-        )
-        intent = request.startswith((
-            "qual ", "quais ", "liste ", "listar ", "mostre ", "mostrar ",
-            "exiba ", "exibir ", "ver ", "veja ", "consulte ", "lista de ",
-        ))
-        return installed and software and intent
 
     @staticmethod
     def _query_dpkg() -> tuple[tuple[str, str], ...]:

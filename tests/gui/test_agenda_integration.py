@@ -14,9 +14,14 @@ from ubuntu_ai.interaction import InteractionRoute
 def test_gui_agenda_bypasses_model_and_executors_even_with_remote_selected(tmp_path):
     backend = GUIBackend.__new__(GUIBackend)
     backend._selected_target = "remote"
+    backend._agenda = Mock()
+    backend._router = Mock(side_effect=AssertionError("Agenda must not use model routing"))
+    options = backend.route("agenda")
+    assert "Minha agenda amanhã." in options.response
+    assert "Agende Consulta amanhã" in options.response
+    backend._agenda.respond.assert_not_called()
     backend._agenda = AgendaService(AgendaRepository(tmp_path / "agenda.db"),
                                     now=lambda: datetime(2026, 9, 9, 8, tzinfo=UTC))
-    backend._router = Mock(side_effect=AssertionError("Agenda must not use model routing"))
     result = backend.route("agende Consulta amanhã às 14:30")
     assert result.route == InteractionRoute.LOCAL
     assert "agenda pessoal local" in result.response

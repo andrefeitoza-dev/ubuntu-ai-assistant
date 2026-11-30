@@ -67,7 +67,9 @@ def router() -> InteractionRouter:
         ("faça uma limpeza segura de pacotes", InteractionRoute.ACTION),
         ("atualize os pacotes", InteractionRoute.ACTION),
         ("atualize os programas", InteractionRoute.ACTION),
-        ("atualizações", InteractionRoute.CHAT),
+        ("atualizações", InteractionRoute.LOCAL),
+        ("Abra o Firefox.", InteractionRoute.ACTION),
+        ("Como instalar o Firefox?", InteractionRoute.CHAT),
         ("execute as atualizações", InteractionRoute.ACTION),
         ("atualizar", InteractionRoute.ACTION),
         ("ative o firewall", InteractionRoute.ACTION),
@@ -86,6 +88,17 @@ def test_routes_requests(
     assert router.route(phrase).route is expected
 
 
+def test_firefox_topic_offers_choices_without_planning_an_action(router):
+    decision = router.route("Oi, Firefox?")
+
+    assert decision.route is InteractionRoute.LOCAL
+    assert decision.response is not None
+    assert "Abra o Firefox." in decision.response
+    assert "Como instalar o Firefox?" in decision.response
+    assert router.route("Sobre Firefox").response == decision.response
+    assert router.route("A história do Firefox me interessa").route is InteractionRoute.CHAT
+
+
 @pytest.mark.parametrize(
     ("phrase", "expected", "answer_fragment"),
     [
@@ -95,6 +108,12 @@ def test_routes_requests(
         ("Quanto de RAM ainda resta?", "local", "RAM disponível"),
         ("Quanto de RAM meu PC está usando?", "local", "RAM em uso"),
         ("Quanto ainda resta de espaço no disco?", "local", "Disco"),
+        ("Espaço livre", "local", "GiB livres"),
+        ("Versão do Ubuntu", "local", "Sistema deste computador"),
+        ("Versão do assistente", "local", "Ubuntu AI Assistant"),
+        ("Programas instalados", "local", "dpkg"),
+        ("Arquivos PDF em Documentos", "action", None),
+        ("Processos que mais usam RAM", "action", None),
         ("Me mostra o uso do disco", "local", "Disco"),
         ("Qual processador eu tenho?", "local", "Processador"),
         ("Quanto resta de bateria?", "local", "Bateria"),

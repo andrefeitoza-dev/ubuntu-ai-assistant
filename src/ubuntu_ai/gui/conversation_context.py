@@ -3,13 +3,14 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
+from ubuntu_ai.fast_path.capabilities import CapabilityCatalog
 from ubuntu_ai.fast_path.query_text import normalize_query
 from ubuntu_ai.fast_path.system_facts import SystemFactResponder
 
 FACT_QUALIFIERS = frozenset({"livre", "disponivel", "total", "usada", "ocupada", "em uso"})
 
 TOPIC_QUERIES = {
-    "memory": "memória RAM",
+    "memory": "Quanto tenho de memória?",
     "disk": "espaço livre no disco",
     "cpu": "qual processador eu tenho",
     "battery": "nível da bateria",
@@ -100,6 +101,8 @@ class ReadOnlyConversationContext:
             return ContextResolution(request=self._last_request)
 
         if related_topic is not None and self._topic is not None:
+            if CapabilityCatalog.subject_examples(refinement):
+                refinement = TOPIC_QUERIES[related_topic]
             return ContextResolution(request=refinement)
         if qualifier is not None and self._topic == "memory":
             return ContextResolution(request=f"memória RAM {qualifier}")

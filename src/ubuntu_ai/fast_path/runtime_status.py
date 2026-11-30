@@ -36,6 +36,7 @@ class RuntimeStatusResponder:
         "qual a versao do assistente": "assistant",
         "qual e a versao do assistente": "assistant",
         "qual versao do assistente": "assistant",
+        "versao do assistente": "assistant",
         "qual a versao do ubuntu ai": "assistant",
         "qual e a versao do ubuntu ai": "assistant",
         "que versao do ubuntu ai esta instalada": "assistant",
