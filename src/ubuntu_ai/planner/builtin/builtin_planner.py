@@ -15,6 +15,7 @@ from ubuntu_ai.planner.builtin.registry import (
     BUILTIN_COMMANDS,
     BuiltinCommand,
 )
+from ubuntu_ai.utils.request_text import strip_request_courtesy
 
 _STOP_WORDS = {
     "o",
@@ -75,6 +76,7 @@ class BuiltinPlanner:
     def try_create_plan(self, request: str) -> Plan | None:
         """Retorna um plano builtin ou None quando não houver correspondência."""
 
+        request = strip_request_courtesy(request)
         maintenance_plan = self._maintenance.try_create_plan(request)
         if maintenance_plan is not None:
             return maintenance_plan
@@ -115,11 +117,12 @@ class BuiltinPlanner:
 
     def try_create_priority_plan(self, request: str) -> Plan | None:
         """Reconhece ações administrativas antes de respostas locais ambíguas."""
-        return self._maintenance.try_create_plan(request)
+        return self._maintenance.try_create_plan(strip_request_courtesy(request))
 
     def rejection_reason(self, request: str) -> str | None:
         """Explica por que uma consulta builtin foi recusada antes do fallback."""
 
+        request = strip_request_courtesy(request)
         return (
             self._file_operations.rejection_reason(request)
             or self._desktop_action.rejection_reason(request)

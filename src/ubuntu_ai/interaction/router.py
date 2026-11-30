@@ -9,6 +9,7 @@ from time import perf_counter
 
 from ubuntu_ai.benchmark import BenchmarkService
 from ubuntu_ai.fast_path import LocalResponder
+from ubuntu_ai.fast_path.query_text import normalize_query
 from ubuntu_ai.learning.service import LearningService
 from ubuntu_ai.planner.builtin import BuiltinPlanner
 
@@ -46,6 +47,12 @@ class InteractionRouter:
         "fale sobre",
         "defina",
         "mostre como",
+        "para que serve ",
+        "o que significa ",
+        "me explique ",
+        "explicar ",
+        "quero entender ",
+        "gostaria de saber como ",
     )
     _ACTION_VERBS = {
         "apague",
@@ -172,7 +179,7 @@ class InteractionRouter:
         if rejection is not None:
             return InteractionDecision(InteractionRoute.LOCAL, rejection)
 
-        if normalized.startswith(self._INFORMATION_PREFIXES):
+        if normalize_query(request).startswith(self._INFORMATION_PREFIXES):
             return InteractionDecision(InteractionRoute.CHAT)
 
         if self._builtin_planner.try_create_plan(request) is not None:

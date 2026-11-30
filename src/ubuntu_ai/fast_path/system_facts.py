@@ -3,7 +3,6 @@ from __future__ import annotations
 import platform
 import re
 import subprocess
-import unicodedata
 from collections.abc import Callable
 from dataclasses import dataclass
 
@@ -17,6 +16,7 @@ from ubuntu_ai.context.discovery import (
     OperatingSystemDetector,
 )
 from ubuntu_ai.context.health import SystemHealthService, SystemHealthSnapshot
+from ubuntu_ai.fast_path.query_text import normalize_query
 
 
 @dataclass(frozen=True, slots=True)
@@ -69,28 +69,35 @@ class SystemFactResponder:
                 return "Não foi possível identificar o IP local deste computador."
             return f"IP local deste computador: {address}."
 
-        facts = self._collect(topic)
         if topic == "operating_system":
-            return f"Sistema deste computador: {facts.operating_system}."
+            return f"Sistema deste computador: {self._operating_system.detect()}."
         if topic == "kernel":
-            return f"Kernel deste computador: {facts.kernel} ({facts.architecture})."
+            architecture = platform.machine() or "arquitetura desconhecida"
+            return f"Kernel deste computador: {self._kernel.detect()} ({architecture})."
         if topic == "hostname":
-            return f"Nome deste computador: {facts.hostname}."
+            return f"Nome deste computador: {self._hostname.detect()}."
         if topic == "cpu":
-            return f"Processador deste computador: {facts.cpu}."
+            return f"Processador deste computador: {self._cpu.detect()}."
+        if topic == "battery":
+            percent = self._safe_optional(self._battery_provider)
+            if percent is None:
+                return "Este computador não informou uma bateria disponível."
+            return f"Bateria deste computador: {percent:.0f}%."
+        if topic == "services":
+            failed = self._safe_optional(self._failed_services_provider)
+            if failed is None:
+                return "Não foi possível consultar os serviços deste computador."
+            if failed == 0:
+                return "Não existem serviços do sistema em estado de falha."
+            return f"Serviços em estado de falha: {failed}."
+        if topic == "summary":
+            return self._summary(self._collect())
+
         if topic == "memory":
-            if facts.memory_mb is None:
-                return "Não foi possível consultar a memória total deste computador."
-            total_gib = facts.memory_mb / 1024
-            metrics = facts.health.metrics
-            available = (
-                f" · {metrics.memory_available_mb / 1024:.1f} GiB disponíveis"
-                if metrics is not None
-                else ""
-            )
-            return f"Memória RAM: {total_gib:.1f} GiB no total{available}."
+            return self._memory_report(request)
+
+        metrics = self._health.snapshot().metrics
         if topic == "disk":
-            metrics = facts.health.metrics
             if metrics is None:
                 return "Não foi possível consultar o armazenamento deste computador."
             return (
@@ -98,29 +105,44 @@ class SystemFactResponder:
                 f"{metrics.disk_free_gb:.1f} GiB livres."
             )
         if topic == "processes":
-            metrics = facts.health.metrics
             if metrics is None:
                 return "Não foi possível consultar os processos deste computador."
             return f"Existem {metrics.process_count} processos em execução."
-        if topic == "network":
-            metrics = facts.health.metrics
+        if metrics is None:
+            return "Não foi possível consultar a rede deste computador."
+        return (
+            "Interfaces de rede ativas, sem contar loopback: "
+            f"{metrics.active_network_interfaces}."
+        )
+
+    def _memory_report(self, request: str) -> str:
+        words = set(normalize_query(request).split())
+        if words & {"livre", "disponivel", "resta", "sobrou"}:
+            metrics = self._health.snapshot().metrics
             if metrics is None:
-                return "Não foi possível consultar a rede deste computador."
-            return (
-                "Interfaces de rede ativas, sem contar loopback: "
-                f"{metrics.active_network_interfaces}."
-            )
-        if topic == "battery":
-            if facts.battery_percent is None:
-                return "Este computador não informou uma bateria disponível."
-            return f"Bateria deste computador: {facts.battery_percent:.0f}%."
-        if topic == "services":
-            if facts.failed_services is None:
-                return "Não foi possível consultar os serviços deste computador."
-            if facts.failed_services == 0:
-                return "Não existem serviços do sistema em estado de falha."
-            return f"Serviços em estado de falha: {facts.failed_services}."
-        return self._summary(facts)
+                return "Não foi possível consultar a memória RAM disponível."
+            return f"Memória RAM disponível: {metrics.memory_available_mb / 1024:.1f} GiB."
+
+        total = self._memory.detect()
+        if total is None:
+            return "Não foi possível consultar a memória total deste computador."
+
+        if words & {"total", "instalada"}:
+            return f"Memória RAM: {total / 1024:.1f} GiB no total."
+
+        metrics = self._health.snapshot().metrics
+        if words & {"usada", "uso", "consumo", "usando", "ocupada"}:
+            if metrics is None:
+                return "Não foi possível consultar o uso da memória RAM."
+            used = max(0, total - metrics.memory_available_mb)
+            return f"Memória RAM em uso: {used / 1024:.1f} GiB de {total / 1024:.1f} GiB."
+
+        available = (
+            f" · {metrics.memory_available_mb / 1024:.1f} GiB disponíveis"
+            if metrics is not None
+            else ""
+        )
+        return f"Memória RAM: {total / 1024:.1f} GiB no total{available}."
 
     @classmethod
     def matches(cls, request: str) -> bool:
@@ -132,9 +154,9 @@ class SystemFactResponder:
     def topic_for(cls, request: str) -> str | None:
         """Retorna o assunto factual sem consultar a máquina."""
 
-        return cls._topic(cls._normalize(request))
+        return cls._topic(normalize_query(request))
 
-    def _collect(self, topic: str) -> SystemFacts:
+    def _collect(self) -> SystemFacts:
         return SystemFacts(
             operating_system=self._operating_system.detect(),
             kernel=self._kernel.detect(),
@@ -143,24 +165,9 @@ class SystemFactResponder:
             cpu=self._cpu.detect(),
             memory_mb=self._memory.detect(),
             health=self._health.snapshot(),
-            battery_percent=(
-                self._safe_optional(self._battery_provider)
-                if topic in {"battery", "summary"}
-                else None
-            ),
-            failed_services=(
-                self._safe_optional(self._failed_services_provider)
-                if topic in {"services", "summary"}
-                else None
-            ),
+            battery_percent=self._safe_optional(self._battery_provider),
+            failed_services=self._safe_optional(self._failed_services_provider),
         )
-
-    @staticmethod
-    def _normalize(value: str) -> str:
-        normalized = unicodedata.normalize("NFKD", value)
-        normalized = normalized.encode("ascii", "ignore").decode().lower()
-        normalized = re.sub(r"[^a-z0-9\s]", " ", normalized)
-        return " ".join(normalized.split())
 
     @staticmethod
     def _safe_optional(provider: Callable[[], float | int | str | None]):
@@ -224,94 +231,79 @@ class SystemFactResponder:
                     return candidate
         return None
 
-    @staticmethod
-    def _topic(request: str) -> str | None:
-        if request.startswith(("o que e ", "explique ", "como funciona ")):
-            return None
+    _QUERY_PREFIX = (
+        r"(?:(?:qual|quais|que)(?: e| sao)? |"
+        r"(?:mostre|mostrar|exiba|exibir|informe|informar|diga|dizer|me diga|"
+        r"me diz|me mostra|consulte|consultar|veja) )?"
+    )
+    _MACHINE = r"(?:(?:meu|este|esse|o) )?(?:computador|pc|notebook)"
+    _MACHINE_SUFFIX = r"(?: (?:deste|do meu|do|da minha|no meu|neste) (?:computador|pc|notebook))?"
+    _RAM = r"(?:memoria(?: ram)?|ram)"
+    _TOPICS = {
+        "summary": (
+            r"(?:resumo|informacoes(?: gerais)?|configuracao) "
+            r"(?:deste|do|do meu) (?:computador|pc|notebook)"
+        ),
+        "ip": (
+            rf"(?:meu )?(?:endereco )?ip(?: local)?{_MACHINE_SUFFIX}"
+            r"|ip (?:da minha maquina|da maquina)"
+        ),
+        "operating_system": (
+            rf"(?:versao (?:do )?ubuntu|ubuntu|sistema operacional)"
+            rf"(?: (?:esta instalado|instalado|eu uso|estou usando|em uso))?{_MACHINE_SUFFIX}"
+        ),
+        "kernel": rf"(?:versao (?:do )?)?kernel(?: linux)?{_MACHINE_SUFFIX}",
+        "hostname": (
+            rf"hostname{_MACHINE_SUFFIX}|nome (?:deste|do meu|do) (?:computador|pc|notebook)"
+        ),
+        "cpu": (
+            rf"(?:modelo (?:da |do )?)?(?:cpu|processador)"
+            rf"(?: (?:eu tenho|tenho|{_MACHINE} tem))?{_MACHINE_SUFFIX}"
+        ),
+        "memory": (
+            rf"{_RAM}(?: (?:total|livre|disponivel|instalada|usada|ocupada|em uso))?"
+            rf"(?: (?:eu tenho|tenho|{_MACHINE} tem))?{_MACHINE_SUFFIX}"
+            rf"|quant[oa] (?:de )?{_RAM}(?: livre| disponivel| total)?"
+            rf"(?: (?:eu tenho|tenho|tem(?: {_MACHINE})?|{_MACHINE} tem))?{_MACHINE_SUFFIX}"
+            rf"|quanto (?:eu )?(?:tenho|resta|sobrou) de {_RAM}"
+            rf"|quant[oa] (?:de )?{_RAM} (?:ainda )?(?:resta|sobrou|esta em uso)"
+            rf"|quant[oa] (?:de )?{_RAM} (?:{_MACHINE} esta|estou) usando"
+            rf"|(?:uso|consumo) (?:de|da) {_RAM}{_MACHINE_SUFFIX}"
+        ),
+        "disk": (
+            rf"(?:espaco (?:(?:disponivel|livre|usado)(?: (?:no|em) disco)?|(?:no|em) disco)|"
+            rf"armazenamento(?: livre| disponivel)?|uso do disco){_MACHINE_SUFFIX}"
+            r"|quanto (?:espaco(?: livre| disponivel)?(?: eu tenho| tenho| resta| sobrou)?"
+            r"(?: (?:no|em) disco)?|de espaco(?: livre)? (?:eu tenho|tenho|resta))"
+            r"|quanto (?:ainda )?(?:resta|sobrou|tem) de espaco (?:no|em) disco"
+        ),
+        "processes": (
+            r"(?:quantos processos(?: estao)?(?: rodando| em execucao| ativos)?|"
+            r"numero de processos(?: em execucao)?|processos (?:em execucao|ativos))"
+        ),
+        "network": (
+            r"(?:estado|informacoes) da rede|"
+            r"quantas interfaces(?: de rede)?(?: estao)? ativas|interfaces de rede ativas"
+        ),
+        "battery": (
+            rf"(?:nivel (?:de carga )?da |carga da |estado da )?bateria{_MACHINE_SUFFIX}"
+            r"|quanto (?:de bateria (?:eu tenho|tenho|resta)|resta de bateria)"
+        ),
+        "services": (
+            r"(?:(?:existem|ha|tem) (?:(?:algum|alguns) )?)?"
+            r"servicos?(?: do sistema)? (?:(?:em|com) falhas?|falhando|com erro)"
+        ),
+    }
 
-        if any(
-            phrase in request
-            for phrase in (
-                "resumo deste computador",
-                "resumo do computador",
-                "informacoes deste computador",
-                "informacoes do computador",
-                "informacoes gerais deste computador",
-                "informacoes gerais do meu computador",
-                "configuracao deste computador",
-                "configuracao do computador",
-            )
-        ):
-            return "summary"
-        words = set(request.split())
-        if "ip" in words and any(
-            phrase in request
-            for phrase in (
-                "meu ip",
-                "ip local",
-                "endereco ip",
-                "ip deste computador",
-                "ip do computador",
-                "qual e o ip",
-                "qual o ip",
-                "mostre o ip",
-                "informe o ip",
-            )
-        ):
-            return "ip"
-        if ("versao" in request or "instalado" in request) and (
-            "ubuntu" in request or "sistema operacional" in request
-        ):
-            return "operating_system"
-        if "qual" in request and "sistema operacional" in request:
-            return "operating_system"
-        if "kernel" in request and request.startswith(("qual", "mostre", "informe")):
-            return "kernel"
-        if "hostname" in request or "nome deste computador" in request:
-            return "hostname"
-        if any(word in request for word in ("cpu", "processador")) and request.startswith(
-            ("qual", "mostre", "informe")
-        ):
-            return "cpu"
-        if any(word in request for word in ("memoria", "ram")) and (
-            request.startswith(("qual", "quanta", "quanto", "mostre", "informe"))
-            or "tenho" in request
-        ):
-            return "memory"
-        if any(word in request for word in ("disco", "armazenamento", "espaco livre")) and (
-            request.startswith(("qual", "quanto", "informe"))
-            or "espaco" in request
-            or "livre" in request
-            or "disponivel" in request
-        ):
-            return "disk"
-        if any(
-            phrase in request
-            for phrase in (
-                "quantos processos",
-                "processos em execucao",
-                "processos ativos",
-            )
-        ):
-            return "processes"
-        if "rede" in request and any(
-            phrase in request
-            for phrase in (
-                "quantas interfaces",
-                "interfaces ativas",
-                "estado da rede",
-                "informacoes da rede",
-            )
-        ):
-            return "network"
-        if "bateria" in request and any(
-            word in request for word in ("quanto", "qual", "nivel", "estado", "mostre")
-        ):
-            return "battery"
-        if words & {"servico", "servicos"} and any(
-            word in request for word in ("falha", "falhando", "estado", "mostre", "existem")
-        ):
-            return "services"
+    @classmethod
+    def _topic(cls, request: str) -> str | None:
+        if request == "ubuntu":
+            return None
+        query = re.sub(cls._QUERY_PREFIX, "", request, count=1)
+        query = re.sub(r"^(?:a|o|as|os|um) ", "", query)
+        for topic, pattern in cls._TOPICS.items():
+            if re.fullmatch(pattern, query):
+                return topic
         return None
 
     @staticmethod

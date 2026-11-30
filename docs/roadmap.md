@@ -550,6 +550,8 @@ nova versão quando compuserem um conjunto relevante e homologado.
    - [ ] avisar claramente quando dados serão enviados à internet e poderão gerar custos;
    - [ ] permitir modelo principal e reserva sem ampliar permissões de execução.
 2. **Central diária inteligente**
+   - [x] mostrar agenda de hoje, memória, disco, estado de segurança e atualizações
+     do cache local do APT em uma consulta no chat e no painel Cuidados;
    - [ ] reunir atualizações, armazenamento, memória, serviços, segurança e tarefas recentes;
    - [ ] recomendar cuidados verificáveis sem executar alterações automaticamente.
 3. **Diagnóstico e correção de problemas**

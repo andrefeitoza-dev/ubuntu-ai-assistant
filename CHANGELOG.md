@@ -6,7 +6,19 @@
 - consultas e criação de compromissos pelo chat gráfico, sem IA ou execução de comandos;
 - lembretes na conversa com o aplicativo aberto e recuperação dos avisos vencidos;
 - manual offline navegável por assuntos, incluindo agenda e seus limites;
+- Central diária no painel Cuidados e no chat, com agenda de hoje, estado do
+  computador local e resumo das atualizações do cache APT;
 - consultas de data com saudação e `date` usam o relógio real do Ubuntu.
+- mais variações em português para consultas locais, buscas de arquivos e
+  atualizações, com reconhecimento de abreviações como RAM e PC e de pedidos
+  com saudações ou expressões de cortesia.
+- continuação de consultas pelo assunto da conversa e atalhos de uma palavra
+  ensinados pelo usuário para consultas do computador local.
+- consultas de RAM total, disponível e em uso aceitam mais variações no chat;
+  a consulta do total usa diretamente a memória instalada.
+- o reconhecimento de variações em português cobre também agenda, tarefas,
+  diagnóstico por SSH, abertura de aplicativos e pastas, manutenção e ajuda.
+- Livro de Funções disponível no manual offline e na documentação navegável.
 
 ## [2.3.11] - 2026-09-08
 

@@ -18,17 +18,25 @@ class FileSearchRequest:
 class SafeFileSearchPlanner:
     """Cria buscas locais somente leitura sem executar uma linha de shell."""
 
+    _ITEM_KIND = r"arquivos?|pastas?|diret[oó]rios?"
+    _TYPED_TERM = rf"(?:(?:por|pel[oa]|o|a|um|uma)\s+)?(?:{_ITEM_KIND})\b"
+    _SEARCH_PREFIX = (
+        r"(?:encontre|localize|procure|busque|ache|"
+        rf"(?:pesquise|pesquisar|procurar|buscar|localizar|encontrar|cad[eê])(?=\s+{_TYPED_TERM})|"
+        rf"onde\s+(?:est[aá]|fica)(?=\s+(?:{_TYPED_TERM}|\S*[./\\]|"
+        r".+\s+(?:no|neste|nesse)\s+(?:computador|sistema)\b)))"
+    )
     _REQUEST = re.compile(
-        r"^(?:encontre|localize|procure|busque|ache|onde\s+(?:est[aá]|fica))\s+"
-        r"(?:(?:o|a|um|uma)\s+)?"
-        r"(?:(arquivos?|pastas?|diret[oó]rios?)\s+)?(.+?)"
+        rf"^{_SEARCH_PREFIX}\s+"
+        rf"(?:(?:o|a|um|uma)\s+|(?:por|pel[oa])\s+(?=(?:{_ITEM_KIND})\b))?"
+        rf"(?:({_ITEM_KIND})\s+)?(.+?)"
         r"(?:\s+(?:no|neste|nesse)\s+(?:computador|sistema))?$",
         re.IGNORECASE,
     )
     _FORBIDDEN = frozenset(";&|`\n\r\x00")
     _MAX_TERM_LENGTH = 120
     _SEARCH_INTENT = re.compile(
-        r"^(?:encontre|localize|procure|busque|ache|onde\s+(?:est[aá]|fica))\b",
+        rf"^{_SEARCH_PREFIX}\b",
         re.IGNORECASE,
     )
 

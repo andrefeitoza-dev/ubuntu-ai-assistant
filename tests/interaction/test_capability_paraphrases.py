@@ -101,6 +101,25 @@ def test_operational_paraphrases_use_read_only_panel_responder(
     assert OperationalQueryResponder.matches(phrase)
 
 
+@pytest.mark.parametrize(("phrase", "topic"), (
+    ("Pode consultar minhas automações?", "automations"),
+    ("Tem algum agendamento?", "schedules"),
+    ("O que foi executado recentemente?", "audit"),
+    ("Como listar minhas automações?", None),
+))
+def test_operational_queries_distinguish_intent(phrase: str, topic: str | None) -> None:
+    assert OperationalQueryResponder.topic_for(phrase) == topic
+
+
+def test_polite_remote_diagnostic_requires_explicit_target() -> None:
+    assert GUIBackend.is_remote_diagnostic_request(
+        "Por favor, poderia diagnosticar o servidor selecionado?",
+    )
+    assert not GUIBackend.is_remote_diagnostic_request(
+        "Como diagnosticar o servidor selecionado?",
+    )
+
+
 @pytest.mark.parametrize(("_topic", "phrase", "handler"), SPECIAL_PARAPHRASES)
 def test_special_paraphrases_reach_their_explicit_gui_handlers(
     _topic: str,

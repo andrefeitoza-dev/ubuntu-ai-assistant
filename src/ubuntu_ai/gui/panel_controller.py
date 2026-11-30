@@ -2,7 +2,9 @@ from __future__ import annotations
 
 import threading
 import tkinter as tk
+from collections.abc import Callable
 
+from ubuntu_ai.gui.backend import GUIBackend
 from ubuntu_ai.gui.care_panel import build_care_panel
 from ubuntu_ai.gui.theme import TEXT
 
@@ -59,8 +61,22 @@ class PanelControllerMixin:
         return True
 
     def _start_update_query(self, operation: int) -> None:
+        self._collect_care_report(operation, self._backend.available_updates)
+
+    def _start_daily_summary_if_requested(self, request: str) -> bool:
+        if not GUIBackend.is_daily_summary_request(request):
+            return False
+        operation = self._begin_operation("Consultando resumo de hoje")
+        threading.Thread(
+            target=self._collect_care_report,
+            args=(operation, self._backend.daily_summary),
+            daemon=True,
+        ).start()
+        return True
+
+    def _collect_care_report(self, operation: int, collect: Callable[[], str]) -> None:
         try:
-            response = self._backend.available_updates()
+            response = collect()
         except Exception as exc:
             self._post_to_ui(self._deliver_error, operation, str(exc))
             return

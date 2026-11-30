@@ -6,6 +6,7 @@ from collections.abc import Callable
 from datetime import UTC, date, datetime, time, timedelta
 
 from ubuntu_ai.agenda.repository import AgendaRepository, Appointment
+from ubuntu_ai.utils.request_text import strip_request_courtesy
 
 STATUSES = {"pending": "Pendente", "completed": "Concluído", "cancelled": "Cancelado"}
 USAGE = (
@@ -95,9 +96,11 @@ class AgendaService:
         )
 
     def respond(self, request: str) -> str | None:
+        request = strip_request_courtesy(request)
         normalized = self.normalize(request).rstrip("?.!")
         query = re.fullmatch(
-            r"(?:(?:mostre|abra|abrir) (?:a )?)?(?:minha agenda|agenda(?: diaria)?)"
+            r"(?:(?:mostre|mostrar|abra|abrir|consulte|consultar|ver|veja|liste|listar) (?:a )?)?"
+            r"(?:minha agenda|agenda(?: diaria)?|meus compromissos|compromissos)"
             r"(?: (?:de )?(hoje|amanha|\d{2}/\d{2}/\d{4}))?", normalized,
         )
         if query:
@@ -111,13 +114,17 @@ class AgendaService:
                 return str(exc)
         if re.match(r"^(?:(?:mostre|abra|abrir) (?:a )?)?(?:minha agenda|agenda)\b", normalized):
             return USAGE
-        if not re.match(r"^(?:agende|agendar|lembre-me de|lembre me de)\b", normalized):
+        agenda_request = re.match(
+            r"^(?:agende|agendar|lembre-me de|lembre me de|lembrar de)\b", normalized,
+        )
+        dated_request = re.match(r"^(?:marque|marcar) .+ \d{1,2}:\d{2}[.!?]?$", normalized)
+        if not (agenda_request or dated_request):
             return None
         # Não enviamos pedidos ambíguos de agenda à IA nem executamos seus títulos.
         match = re.fullmatch(
-            r"(?:agende|agendar|lembre-me de|lembre me de)\s+(.+?)\s+"
+            r"(?:agende|agendar|marque|marcar|lembre-me de|lembre me de|lembrar de)\s+(.+?)\s+"
             r"(?:para\s+)?(hoje|amanhã|amanha|\d{2}/\d{2}/\d{4})\s+"
-            r"(?:às|as)\s+(\d{1,2}:\d{2})[.!]?", request.strip(), re.IGNORECASE,
+            r"(?:às|as)\s+(\d{1,2}:\d{2})[.!?]?", request.strip(), re.IGNORECASE,
         )
         if match is None:
             return USAGE

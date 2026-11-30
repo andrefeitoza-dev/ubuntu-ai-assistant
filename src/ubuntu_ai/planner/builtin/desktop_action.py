@@ -24,28 +24,30 @@ class SafeDesktopActionPlanner:
     """Planeja aberturas locais sem shell e com destinos validados."""
 
     _FOLDER = re.compile(
-        r"^abra\s+(?:(?:a|minha)\s+)?pasta\s+(.+)$",
+        r"^(?:abra|abrir)\s+(?:(?:a|minha)\s+)?pasta\s+(.+)$",
         re.IGNORECASE,
     )
-    _FILE = re.compile(r"^abra\s+(?:o\s+)?arquivo\s+(.+)$", re.IGNORECASE)
+    _FILE = re.compile(r"^(?:abra|abrir)\s+(?:o\s+)?arquivo\s+(.+)$", re.IGNORECASE)
     _SITE = re.compile(
-        r"^(?:abra|acesse)\s+(?:(?:o\s+)?site\s+)?(https?://\S+|www\.\S+|\S+\.\S+)$",
+        r"^(?:abra|abrir|acesse|acessar)\s+(?:(?:o\s+)?site\s+)?(https?://\S+|www\.\S+|\S+\.\S+)$",
         re.IGNORECASE,
     )
     _UNSAFE_URI = re.compile(
-        r"^(?:abra|acesse)\s+(?:o\s+site\s+)?[a-z][a-z0-9+.-]*:",
+        r"^(?:abra|abrir|acesse|acessar)\s+(?:o\s+site\s+)?[a-z][a-z0-9+.-]*:",
         re.IGNORECASE,
     )
     _SITE_IN_BROWSER = re.compile(
-        r"^(?:abra|acesse)\s+(?:o\s+)?(?:site\s+)?"
+        r"^(?:abra|abrir|acesse|acessar)\s+(?:o\s+)?(?:site\s+)?"
         r"(.+?)\s+(?:no|na)\s+(firefox)$",
         re.IGNORECASE,
     )
     _SITE_ALIAS = re.compile(
-        r"^(?:abra|acesse)\s+(?:(?:o|a)\s+)?(?:site\s+)?(?:(?:do|da)\s+)?(.+)$",
+        r"^(?:abra|abrir|acesse|acessar)\s+(?:(?:o|a)\s+)?(?:site\s+)?(?:(?:do|da)\s+)?(.+)$",
         re.IGNORECASE,
     )
-    _EXPLICIT_NAMED_SITE = re.compile(r"^(?:abra|acesse)\s+(?:(?:o|a)\s+)?site\s+", re.IGNORECASE)
+    _EXPLICIT_NAMED_SITE = re.compile(
+        r"^(?:abra|abrir|acesse|acessar)\s+(?:(?:o|a)\s+)?site\s+", re.IGNORECASE,
+    )
     _SITE_ALIASES = {
         "github": "https://github.com",
         "receita": "https://www.gov.br/receitafederal/pt-br",
@@ -56,11 +58,11 @@ class SafeDesktopActionPlanner:
         "firefox": "firefox",
     }
     _APPLICATION = re.compile(
-        r"^(?:abra|inicie|execute)\s+(?:(?:o|a|os|as)\s+)?(.+)$",
+        r"^(?:abra|abrir|inicie|iniciar|execute)\s+(?:(?:o|a|os|as)\s+)?(.+)$",
         re.IGNORECASE,
     )
     _EMAIL = re.compile(
-        r"^(?:abra|acesse)\s+(?:o\s+)?(?:meu\s+)?e-?mail$",
+        r"^(?:abra|abrir|acesse|acessar)\s+(?:o\s+)?(?:meu\s+)?e-?mail$",
         re.IGNORECASE,
     )
     _APPLICATIONS = {
@@ -306,6 +308,8 @@ class SafeDesktopActionPlanner:
     def _request_value(request: str) -> str:
         value = request.strip()
         if value.endswith("."):
+            return value[:-1].rstrip()
+        if value.endswith(("?", "!")) and "://" not in value:
             return value[:-1].rstrip()
         return value
 

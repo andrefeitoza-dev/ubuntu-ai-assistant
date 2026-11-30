@@ -61,7 +61,10 @@ class InstalledSoftwareResponder:
                 "pacotes",
             )
         )
-        intent = request.startswith(("qual", "quais", "liste", "listar", "mostre", "mostrar"))
+        intent = request.startswith((
+            "qual ", "quais ", "liste ", "listar ", "mostre ", "mostrar ",
+            "exiba ", "exibir ", "ver ", "veja ", "consulte ", "lista de ",
+        ))
         return installed and software and intent
 
     @staticmethod

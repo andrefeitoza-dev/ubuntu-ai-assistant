@@ -17,6 +17,9 @@ from ubuntu_ai.planner.builtin import SafeFileSearchPlanner
         ("busque arquivos com o nome orçamento", "f", "orçamento"),
         ("encontre PDFs", None, ".pdf"),
         ("ache pastas chamadas Projetos", "d", "Projetos"),
+        ("Cadê o arquivo orçamento.pdf?", "f", "orçamento.pdf"),
+        ("Pesquise pela pasta Projetos", "d", "Projetos"),
+        ("Buscar o diretório Relatórios", "d", "Relatórios"),
     ],
 )
 def test_builds_structured_read_only_search(

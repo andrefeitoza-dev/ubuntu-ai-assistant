@@ -398,3 +398,14 @@ A etapa anterior foi ampliada, ainda sem alterar a instalação 2.3.11:
 - o arquivo local `:memory:.ses` já existia antes desta sessão e foi preservado
   fora do commit por ser um artefato de sessão, não código do projeto;
 - o usuário pausou o trabalho para atuar em outro projeto.
+
+## Continuação em 30 de novembro de 2026
+
+- Central diária, agenda e Livro de Funções disponíveis na branch `develop/v2.3`.
+- O chat aceita mais variações por assunto e preserva nomes de arquivos e pastas
+  ao interpretar expressões de cortesia. Consultas rápidas e buscas usam os
+  recursos locais disponíveis. Perguntas abertas podem usar o Ollama.
+- O contexto de consultas e os atalhos de uma palavra ajudam a reaproveitar
+  pedidos. A política de confirmação anterior continua em uso.
+- A homologação visual pelo usuário e a atualização da instalação ficam para
+  uma próxima etapa.

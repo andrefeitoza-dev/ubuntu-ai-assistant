@@ -9,12 +9,20 @@ as tarefas e os controles disponíveis para acompanhar sua execução.
 Agenda diária abre os compromissos pessoais. Em Recursos e ajuda → Abrir manual,
 selecione um assunto à esquerda; use as setas para navegar e Esc para fechar.
 O manual está incluído no aplicativo e funciona sem internet e sem modelo de IA.
+O [Livro de funções](livro-de-funcoes.md) reúne frases prontas e explica o
+resultado de cada pedido. Ele também aparece no início do manual offline.
 
 ## Consultas locais
 Experimente: “que dia é hoje?”, “que horas são?”, “como está este computador?”,
 “quais programas tenho instalados?” e “quais atualizações estão disponíveis?”.
 Data e hora vêm do relógio configurado no Ubuntu. Se o relógio do sistema
 estiver errado, confira Data e hora nas Configurações do Ubuntu.
+
+Depois de perguntar “quanta RAM tenho?”, escreva “livre?” para consultar a
+memória disponível ou “e o disco?” para trocar de assunto. Para guardar uma
+palavra entre sessões, escreva “aprenda atalho capacidade = espaço livre no disco”.
+Depois digite “capacidade” para consultar o dado atual deste computador. Para apagar
+o atalho, escreva “esqueça atalho capacidade”.
 
 ## Arquivos e aplicativos
 Descreva o arquivo, a pasta ou o aplicativo desejado. Antes de mover, excluir,
@@ -24,6 +32,10 @@ arquivos e as integrações com aplicativos continuam em desenvolvimento.
 
 ## Agenda diária
 Abra Agenda diária no menu superior. A lista inicia no dia atual do Ubuntu.
+
+Em Cuidados → Central diária, ou pelo chat com “resumo de hoje”, consulte os
+compromissos de hoje, o estado deste computador e as atualizações indicadas pelo
+cache local do APT. O resumo usa este computador mesmo com um destino SSH selecionado.
 Use Dia anterior, Próximo dia ou Hoje; também pode digitar DD/MM/AAAA e clicar
 em Mostrar. Os compromissos aparecem por horário, com seu número e estado.
 Para criar, clique em Novo, preencha título, data e hora e clique em Salvar

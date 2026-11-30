@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import re
-import unicodedata
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
@@ -15,6 +14,7 @@ from ubuntu_ai.fast_path.identity import AssistantIdentityResponder
 from ubuntu_ai.fast_path.linux_commands import LinuxCommandCatalog
 from ubuntu_ai.fast_path.linux_knowledge import LinuxKnowledgeResponder
 from ubuntu_ai.fast_path.manual import manual_response
+from ubuntu_ai.fast_path.query_text import normalize_query
 from ubuntu_ai.fast_path.runtime_status import RuntimeStatusResponder
 from ubuntu_ai.fast_path.software import InstalledSoftwareResponder
 from ubuntu_ai.fast_path.system_facts import SystemFactResponder
@@ -63,6 +63,9 @@ class LocalResponder:
         "data",
         "qual a data atual",
         "qual e a data atual",
+        "qual e a data de hoje",
+        "qual o dia de hoje",
+        "que dia e agora",
     }
     _MONTH_REQUESTS = {
         "que mes estamos",
@@ -96,6 +99,10 @@ class LocalResponder:
         "por que este computador esta lento",
         "por que o computador esta lento",
         "meu computador esta lento",
+        "meu pc esta lento",
+        "por que meu pc esta lento",
+        "ubuntu esta lento",
+        "meu notebook esta lento",
         "diagnostique a lentidao do meu computador",
     }
     _HEALTH_REQUESTS = {
@@ -138,74 +145,13 @@ class LocalResponder:
             return True
 
         return bool(re.fullmatch(
-            r"(?:mostre|mostrar|exiba|exibir|informe) (?:o |a )?"
+            r"(?:mostre|mostrar|exiba|exibir|informe|diga|me diga) (?:o |a )?"
             r"(?:data(?: de hoje| atual)?|dia e (?:o )?mes atua(?:l|is))",
             normalized,
         ))
 
-    @classmethod
-    def _is_month_request(cls, normalized: str) -> bool:
-        if normalized in cls._MONTH_REQUESTS:
-            return True
-
-        words = set(normalized.split())
-        context = {
-            "atual",
-            "atuais",
-            "hoje",
-            "agora",
-            "estamos",
-            "mostre",
-            "mostrar",
-            "informe",
-            "qual",
-            "que",
-        }
-        return "mes" in words and bool(words & context)
-
-    @classmethod
-    def _is_year_request(cls, normalized: str) -> bool:
-        if normalized in cls._YEAR_REQUESTS:
-            return True
-
-        words = set(normalized.split())
-        context = {
-            "atual",
-            "atuais",
-            "hoje",
-            "agora",
-            "estamos",
-            "mostre",
-            "mostrar",
-            "informe",
-            "qual",
-            "que",
-        }
-        return "ano" in words and bool(words & context)
-
-    @classmethod
-    def _is_time_request(cls, normalized: str) -> bool:
-        if normalized in cls._TIME_REQUESTS:
-            return True
-
-        words = set(normalized.split())
-        context = {
-            "atual",
-            "atuais",
-            "agora",
-            "mostre",
-            "mostrar",
-            "informe",
-            "qual",
-            "que",
-        }
-        return bool(words & {"hora", "horas", "horario"}) and bool(words & context)
-
     def respond(self, request: str) -> LocalResponse | None:
-        normalized = self._normalize(request)
-        normalized = re.sub(r"^(?:(?:bom dia|boa tarde|boa noite|ola|oi) )+", "", normalized)
-        normalized = re.sub(r"^por favor ", "", normalized)
-        normalized = re.sub(r" por favor$", "", normalized)
+        normalized = normalize_query(request)
 
         manual = manual_response(normalized)
         if manual is not None:
@@ -225,16 +171,27 @@ class LocalResponder:
             month = self._MONTHS[current.month - 1]
             return LocalResponse(f"Hoje é {weekday}, {current.day} de {month} de {current.year}.")
 
-        if self._is_month_request(normalized):
+        if normalized in self._MONTH_REQUESTS or re.fullmatch(
+            r"(?:mostre|mostrar|informe|diga|me diga) (?:o )?mes atual|"
+            r"(?:qual|que) mes e (?:agora|hoje)", normalized,
+        ):
             current = self._now()
             month = self._MONTHS[current.month - 1]
             return LocalResponse(f"Estamos em {month} de {current.year}.")
 
-        if self._is_year_request(normalized):
+        if normalized in self._YEAR_REQUESTS or re.fullmatch(
+            r"(?:mostre|mostrar|informe|diga|me diga) (?:o )?ano atual|"
+            r"(?:qual|que) ano e (?:agora|hoje)|em que ano estamos", normalized,
+        ):
             current = self._now()
             return LocalResponse(f"Estamos em {current.year}.")
 
-        if self._is_time_request(normalized):
+        if normalized in self._TIME_REQUESTS or re.fullmatch(
+            r"(?:mostre|mostrar|informe|diga|me diga) (?:a |as |o )?"
+            r"(?:horas?|horario)(?: atual| agora)?|"
+            r"(?:que horas sao(?: agora)?|qual (?:e )?[oa] hor(?:a|ario) agora|"
+            r"quantas horas sao|horas|hora)", normalized,
+        ):
             current = self._now()
             return LocalResponse(f"Agora são {current:%H:%M}.")
 
@@ -309,10 +266,3 @@ class LocalResponder:
         return "Diagnóstico local de desempenho:\n" + "\n".join(
             f"• {finding}" for finding in findings
         )
-
-    @staticmethod
-    def _normalize(value: str) -> str:
-        normalized = unicodedata.normalize("NFKD", value)
-        normalized = normalized.encode("ascii", "ignore").decode().lower()
-        normalized = re.sub(r"[^a-z0-9\s]", " ", normalized)
-        return " ".join(normalized.split())

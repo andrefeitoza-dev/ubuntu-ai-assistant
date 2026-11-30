@@ -213,7 +213,7 @@ def test_slow_computer_reports_when_metrics_are_healthy() -> None:
     "date -s 2020-12-20",
 ])
 def test_other_dates_are_not_replaced_with_today(responder, phrase):
-    assert not responder._is_date_request(responder._normalize(phrase))
+    assert responder.respond(phrase) is None
 
 
 def test_clock_is_read_again_for_each_request():

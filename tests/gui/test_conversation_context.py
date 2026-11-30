@@ -1,10 +1,14 @@
 from types import SimpleNamespace
 
+from ubuntu_ai.context import SystemHealthService, SystemMetrics
 from ubuntu_ai.execution.mode import execution_mode
 from ubuntu_ai.execution.permissions import capability_permissions
+from ubuntu_ai.fast_path import LocalResponder
 from ubuntu_ai.gui.backend import GUIBackend
 from ubuntu_ai.gui.conversation_context import ReadOnlyConversationContext
-from ubuntu_ai.interaction import InteractionDecision, InteractionRoute
+from ubuntu_ai.gui.learned_queries import LearnedQueries
+from ubuntu_ai.interaction import InteractionDecision, InteractionRoute, InteractionRouter
+from ubuntu_ai.memory.topic_aliases import TopicAliases
 
 
 def test_repeats_only_last_read_only_query_on_same_target() -> None:
@@ -93,3 +97,63 @@ def test_backend_manages_additional_capability_permissions() -> None:
         assert "desktop" not in capability_permissions.denied
     finally:
         capability_permissions.set_allowed("desktop", allowed=True)
+
+
+def _backend_with_aliases(path, target="local"):
+    backend = GUIBackend.__new__(GUIBackend)
+    backend._selected_target = target
+    backend._conversation_context = ReadOnlyConversationContext()
+    backend._learned_queries = LearnedQueries(TopicAliases(path))
+    health = SystemHealthService(lambda: SystemMetrics(12, 50, 4096, 0, 60, 80, 2, 140, 3600))
+    backend._router = InteractionRouter(local_responder=LocalResponder(health_service=health))
+    return backend
+
+
+def test_single_word_followup_refines_last_local_topic(tmp_path):
+    backend = _backend_with_aliases(tmp_path / "aliases.db")
+    backend.route("quanto de ram tenho?")
+    available = backend.route("Livre?")
+    assert available.response == "Memória RAM disponível: 4.0 GiB."
+
+    used = backend.route("E em uso?")
+    assert "Memória RAM em uso" in used.response
+    assert "Memória RAM disponível" in backend.route("E a RAM livre?").response
+
+    disk = backend.route("E o disco?")
+    assert "80.0 GiB livres" in disk.response
+
+    backend._selected_target = "servidor"
+    blocked = backend.route("E livre?")
+    assert "destino mudou" in blocked.response
+
+
+def test_teaches_and_forgets_persistent_read_only_alias(tmp_path):
+    path = tmp_path / "aliases.db"
+    first = _backend_with_aliases(path)
+    assert "salvo" in first.route("Aprenda atalho capacidade = espaço livre no disco").response
+    assert path.stat().st_mode & 0o777 == 0o600
+
+    second = _backend_with_aliases(path)
+    answer = second.route("Capacidade?")
+    assert answer.route == InteractionRoute.LOCAL
+    assert "80.0 GiB livres" in answer.response
+    assert second.route("Por que a capacidade é importante?").route == InteractionRoute.CHAT
+    remote = _backend_with_aliases(path, "servidor")
+    assert remote.route("Capacidade?").route == InteractionRoute.CHAT
+
+    assert "apagado" in second.route("Esqueça atalho capacidade").response
+    assert _backend_with_aliases(path).route("Capacidade?").route == InteractionRoute.CHAT
+
+
+def test_learning_rejects_actions_without_creating_a_database(tmp_path):
+    path = tmp_path / "aliases.db"
+    backend = _backend_with_aliases(path)
+    decision = backend.route("Aprenda atalho papel = apague o arquivo versões.txt")
+
+    assert "consulta conhecida" in decision.response
+    assert not path.exists()
+    assert backend.route("Papel").route == InteractionRoute.CHAT
+
+    conflict = backend.route("Aprenda atalho data = espaço livre no disco")
+    assert "já é uma consulta reconhecida" in conflict.response
+    assert not path.exists()

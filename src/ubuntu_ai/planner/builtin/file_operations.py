@@ -13,12 +13,12 @@ class SafeFileOperationPlanner:
     """Planeja alterações limitadas a nomes simples e pastas pessoais conhecidas."""
 
     _CREATE = re.compile(
-        r"^crie\s+(?:(?:uma?|a)\s+)?pasta\s+(.+?)"
+        r"^(?:crie|criar)\s+(?:(?:uma?|a)\s+)?pasta\s+(?:(?:chamada|com nome)\s+)?(.+?)"
         r"(?:\s+(?:dentro\s+da\s+pasta|dentro\s+de|na\s+pasta|em)\s+(.+))?$",
         re.IGNORECASE,
     )
     _CREATE_FILE = re.compile(
-        r"^crie\s+(?:(?:um|o)\s+)?arquivo\s+(.+?)"
+        r"^(?:crie|criar)\s+(?:(?:um|o)\s+)?arquivo\s+(?:(?:chamado|com nome)\s+)?(.+?)"
         r"(?:\s+(?:dentro\s+da\s+pasta|dentro\s+de|na\s+pasta|em)\s+(.+))?$",
         re.IGNORECASE,
     )
@@ -42,7 +42,7 @@ class SafeFileOperationPlanner:
         re.IGNORECASE,
     )
     _INTENT = re.compile(
-        r"^(?:crie\s+.+(?:pasta|arquivo)|copie|mova|renomeie|envie|remova|apague|delete|exclua)\b",
+        r"^(?:(?:crie|criar)\s+.*(?:pasta|arquivo)|copie|mova|renomeie|envie|remova|apague|delete|exclua)\b",
         re.IGNORECASE,
     )
     _FOLDERS = {

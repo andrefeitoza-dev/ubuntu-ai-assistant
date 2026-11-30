@@ -26,6 +26,8 @@ markdown_extensions:
   - tables
   - attr_list
   - md_in_html
+  - pymdownx.snippets:
+      check_paths: true
   - toc:
       permalink: true
 
@@ -35,6 +37,7 @@ nav:
   - Usuário:
       - Instalação: installation.md
       - Manual básico: manual-basico.md
+      - Livro de funções: livro-de-funcoes.md
       - Guia de uso: user-guide.md
       - Administração remota por SSH: remote-administration.md
       - Configurações, perfis e plugins: configuration-profiles-plugins.md

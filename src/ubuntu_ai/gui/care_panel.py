@@ -44,6 +44,11 @@ CARE_ACTIONS = (
         "Prepara uma auditoria básica sem modificar o sistema.",
         "Faça uma auditoria básica de segurança deste computador.",
     ),
+    CareAction(
+        "Central diária",
+        "Mostra a agenda de hoje e o estado do computador local.",
+        "Mostre o resumo de hoje",
+    ),
 )
 
 

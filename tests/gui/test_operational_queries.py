@@ -3,6 +3,8 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from types import SimpleNamespace
 
+import pytest
+
 from ubuntu_ai.agents import default_agent_profiles
 from ubuntu_ai.audit import LocalActionAuditRecord
 from ubuntu_ai.autonomy.scheduler import AutomationRisk, ScheduledAutomation
@@ -13,6 +15,26 @@ from ubuntu_ai.learning import LearningStats
 
 def responder() -> OperationalQueryResponder:
     return OperationalQueryResponder()
+
+
+@pytest.mark.parametrize("phrase", (
+    "Tem alguma atualização pendente?",
+    "Oi, pode me verificar se há atualizações no Ubuntu, por favor?",
+    "Quais são as atualizações pendentes?",
+    "Tem o que para atualizar?",
+))
+def test_update_paraphrases_reach_the_shared_read_only_query(phrase: str) -> None:
+    assert GUIBackend.is_update_query(phrase)
+    assert OperationalQueryResponder.topic_for(phrase) == "updates"
+
+
+@pytest.mark.parametrize("phrase", (
+    "Atualize os pacotes disponíveis",
+    "Como posso listar pacotes para atualizar?",
+    "Mostre como atualizar pacotes",
+))
+def test_update_query_does_not_capture_actions_or_explanations(phrase: str) -> None:
+    assert not GUIBackend.is_update_query(phrase)
 
 
 def test_lists_real_automation_tasks() -> None:

@@ -1,6 +1,8 @@
 import pytest
 
 from ubuntu_ai.benchmark import BenchmarkService
+from ubuntu_ai.context import SystemHealthService, SystemMetrics
+from ubuntu_ai.fast_path import LocalResponder
 from ubuntu_ai.interaction import InteractionRoute, InteractionRouter
 from ubuntu_ai.planner.builtin import BuiltinPlanner, SafeFileOperationPlanner
 from ubuntu_ai.version import get_version
@@ -28,6 +30,7 @@ def router() -> InteractionRouter:
         ("bom dia, que dia é hoje?", InteractionRoute.LOCAL),
         ("date", InteractionRoute.LOCAL),
         ("abrir manual", InteractionRoute.LOCAL),
+        ("livro de funções", InteractionRoute.LOCAL),
         ("que mês estamos?", InteractionRoute.LOCAL),
         ("mostre o dia e mês atuais", InteractionRoute.LOCAL),
         ("qual é o ano atual?", InteractionRoute.LOCAL),
@@ -81,6 +84,60 @@ def test_routes_requests(
     expected: InteractionRoute,
 ) -> None:
     assert router.route(phrase).route is expected
+
+
+@pytest.mark.parametrize(
+    ("phrase", "expected", "answer_fragment"),
+    [
+        ("Oi! Você poderia me dizer qual é meu IP, por gentileza?", "local", "IP local"),
+        ("Boa tarde! Quanto de RAM tem meu PC?", "local", "RAM"),
+        ("RAM livre", "local", "RAM"),
+        ("Quanto de RAM ainda resta?", "local", "RAM disponível"),
+        ("Quanto de RAM meu PC está usando?", "local", "RAM em uso"),
+        ("Quanto ainda resta de espaço no disco?", "local", "Disco"),
+        ("Me mostra o uso do disco", "local", "Disco"),
+        ("Qual processador eu tenho?", "local", "Processador"),
+        ("Quanto resta de bateria?", "local", "Bateria"),
+        ("Quantos processos estão rodando?", "local", "processos"),
+        ("Tem algum serviço com erro?", "local", "serviços"),
+        ("Qual Ubuntu estou usando?", "local", "Sistema deste computador"),
+        ("Status do SSH", "local", "SSH"),
+        ("Qual Python está instalado?", "local", "Python"),
+        ("Exiba os aplicativos instalados", "local", "dpkg"),
+        ("Você pode me mostrar as horas?", "local", "Agora são"),
+        ("Que ano é agora?", "local", "Estamos em"),
+        ("Onde acho exemplos de pedidos?", "local", "Livro de funções"),
+        ("O que posso pedir?", "local", "Livro de funções"),
+        ("Consegue me explicar como funciona o systemd?", "local", "gerenciador"),
+        ("Como usar o microfone?", "local", "microfone"),
+        ("Por gentileza, poderia abrir a pasta Documentos?", "action", None),
+        ("Oi, pode pesquisar pelo arquivo orçamento.pdf, por favor?", "action", None),
+        ("Você poderia atualizar os pacotes, por gentileza?", "action", None),
+        ("Cadê o arquivo orçamento.pdf?", "action", None),
+        ("Pesquise pela pasta Projetos", "action", None),
+        ("Procure o arquivo hostname", "action", None),
+        ("Mostre os processos que mais usam RAM", "action", None),
+        ("Apague o arquivo disco livre", "action", None),
+        ("Onde fica Lisboa?", "chat", None),
+        ("Pesquise sobre a história do Ubuntu", "chat", None),
+        ("Você pode me explicar para que serve a memória RAM?", "chat", None),
+        ("Qual foi o ano da primeira versão do Ubuntu?", "chat", None),
+        ("Qual era a hora em Lisboa durante a final?", "chat", None),
+    ],
+)
+def test_natural_variants_resolve_to_the_intended_route(
+    phrase: str, expected: str, answer_fragment: str | None, tmp_path, monkeypatch,
+) -> None:
+    (tmp_path / "disco livre").touch()
+    (tmp_path / "Documentos").mkdir()
+    monkeypatch.setattr("pathlib.Path.home", lambda: tmp_path)
+    health = SystemHealthService(lambda: SystemMetrics(12, 50, 4096, 0, 60, 80, 2, 140, 3600))
+    router = InteractionRouter(local_responder=LocalResponder(health_service=health))
+    decision = router.route(phrase)
+    assert decision.route == expected
+    if answer_fragment is not None:
+        assert decision.response is not None
+        assert answer_fragment.casefold() in decision.response.casefold()
 
 
 @pytest.mark.parametrize(

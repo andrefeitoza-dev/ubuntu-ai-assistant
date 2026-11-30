@@ -19,7 +19,10 @@ from ubuntu_ai.diagnostics import SanitizedDiagnosticExporter
 from ubuntu_ai.execution.mode import execution_mode
 from ubuntu_ai.execution.permissions import capability_permissions
 from ubuntu_ai.fast_path import CapabilityCatalog, CapabilityTopic, SystemFactResponder
-from ubuntu_ai.gui.conversation_context import ReadOnlyConversationContext
+from ubuntu_ai.fast_path.care import CareDiagnosticResponder
+from ubuntu_ai.fast_path.query_text import normalize_query
+from ubuntu_ai.gui.conversation_context import FACT_QUALIFIERS, ReadOnlyConversationContext
+from ubuntu_ai.gui.learned_queries import LearnedQueries
 from ubuntu_ai.gui.operational_queries import OperationalQueryResponder
 from ubuntu_ai.interaction import ChatResponse, InteractionDecision, InteractionRoute
 from ubuntu_ai.remote.audit import RemoteAuditRecord
@@ -65,6 +68,14 @@ class GUIBackend:
             service = AgendaService()
             self._agenda = service
         return service
+
+    @property
+    def learned_queries(self) -> LearnedQueries:
+        queries = getattr(self, "_learned_queries", None)
+        if queries is None:
+            queries = LearnedQueries()
+            self._learned_queries = queries
+        return queries
 
     @property
     def selected_target(self) -> str:
@@ -127,6 +138,10 @@ class GUIBackend:
 
     def route(self, request: str) -> InteractionDecision:
         """Classifica a solicitação antes de acionar qualquer executor."""
+
+        learned_response = self.learned_queries.manage(request, self._can_teach_query_alias)
+        if learned_response is not None:
+            return InteractionDecision(InteractionRoute.LOCAL, learned_response)
 
         try:
             agenda_response = self.agenda.respond(request)
@@ -212,17 +227,19 @@ class GUIBackend:
             return InteractionDecision(InteractionRoute.LOCAL, contextual.message)
         effective_request = contextual.request or request
 
-        operational = OperationalQueryResponder()
-        if operational.matches(effective_request):
-            response = operational.respond(
-                effective_request,
-                tasks=self.automation_tasks(),
-                schedules=self.automation_schedules(),
-                profiles=default_agent_profiles(),
-                plugins=container.plugin_registry().all(),
-                audit_records=self.local_action_audit_records(limit=20),
-                learning_stats=container.learning_service().stats(),
-            )
+        topic = OperationalQueryResponder.topic_for(effective_request)
+        if topic is not None:
+            sources = {
+                "automations": ("tasks", self.automation_tasks),
+                "schedules": ("schedules", self.automation_schedules),
+                "profiles": ("profiles", default_agent_profiles),
+                "plugins": ("plugins", lambda: container.plugin_registry().all()),
+                "audit": ("audit_records", lambda: self.local_action_audit_records(limit=20)),
+                "learning": ("learning_stats", lambda: container.learning_service().stats()),
+            }
+            source = sources.get(topic)
+            data = {source[0]: source[1]()} if source is not None else {}
+            response = OperationalQueryResponder().respond(effective_request, **data)
             decision = InteractionDecision(InteractionRoute.LOCAL, response)
             self._remember_local_query(effective_request, decision)
             return decision
@@ -235,13 +252,26 @@ class GUIBackend:
                 "dados por SSH; nenhuma informação do computador local foi exibida.",
             )
         decision = self._router.route(effective_request)
+        if decision.route is InteractionRoute.CHAT and not self.is_remote_selected:
+            learned_request = self.learned_queries.expand(effective_request)
+            if learned_request is not None:
+                effective_request = learned_request
+                decision = self._router.route(effective_request)
         self._remember_local_query(effective_request, decision)
         return decision
+
+    def _can_teach_query_alias(self, word: str) -> bool:
+        if word == "agenda" or word in FACT_QUALIFIERS:
+            return False
+        return (
+            not OperationalQueryResponder.matches(word)
+            and self._router.route(word).route is InteractionRoute.CHAT
+        )
 
     @staticmethod
     def is_update_query(request: str) -> bool:
         """Identifica a consulta somente leitura compartilhada com o painel Cuidados."""
-        return OperationalQueryResponder._topic_for(request) == "updates"
+        return OperationalQueryResponder.is_update_query(request)
 
     @staticmethod
     def available_updates() -> str:
@@ -250,6 +280,29 @@ class GUIBackend:
             "Não foi possível consultar as atualizações disponíveis."
         )
 
+    @staticmethod
+    def is_daily_summary_request(request: str) -> bool:
+        return normalize_query(request) in {
+            "central diaria", "resumo de hoje", "mostre o resumo de hoje",
+            "mostrar o resumo de hoje", "abra a central diaria", "abrir a central diaria",
+            "resumo do dia", "como esta meu dia",
+        }
+
+    def daily_summary(self) -> str:
+        try:
+            agenda = self.agenda.respond("minha agenda hoje")
+        except (OSError, sqlite3.Error):
+            agenda = "Agenda pessoal local indisponível."
+
+        health = CareDiagnosticResponder().respond("resumo da saude do computador")
+        updates = self.available_updates().splitlines()[0]
+        return "\n\n".join((
+            "Central diária · computador local",
+            agenda or "Agenda pessoal local indisponível.",
+            health or "Estado do computador indisponível.",
+            updates + "\nAbra Cuidados → Verificar atualizações para consultar os pacotes.",
+        ))
+
     def _remember_local_query(
         self,
         request: str,
@@ -257,6 +310,8 @@ class GUIBackend:
     ) -> None:
         if decision.route is InteractionRoute.LOCAL and decision.response:
             self._conversation_context.remember(request, target=self._selected_target)
+        else:
+            self._conversation_context.clear_topic()
 
     @staticmethod
     def is_system_fact_request(request: str) -> bool:
@@ -370,12 +425,15 @@ class GUIBackend:
 
     @staticmethod
     def is_remote_diagnostic_request(request: str) -> bool:
-        normalized = OperationalQueryResponder._normalize(request)
+        normalized = normalize_query(request)
         return normalized in {
             "diagnostique o servidor selecionado",
             "diagnostique o computador remoto selecionado",
             "faca um diagnostico do servidor escolhido",
             "faca um diagnostico do servidor selecionado",
+            "diagnosticar o servidor selecionado",
+            "verifique o servidor selecionado",
+            "diagnostique o destino ssh selecionado",
         }
 
     @staticmethod

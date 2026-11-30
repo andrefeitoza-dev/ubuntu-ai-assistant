@@ -1,5 +1,17 @@
 """Manual básico distribuído com o aplicativo e disponível sem rede ou IA."""
 
+from importlib.resources import files
+
+
+def function_book_sections() -> tuple[tuple[str, str], ...]:
+    text = files(__package__).joinpath("livro-de-funcoes.md").read_text(encoding="utf-8")
+    sections = []
+    for chapter in ("\n" + text).split("\n## ")[1:]:
+        title, _, body = chapter.partition("\n")
+        sections.append((title, body.replace("**", "").strip()))
+    return tuple(sections)
+
+
 MANUAL = """Manual básico — Ubuntu AI Assistant
 
 Primeiros passos
@@ -18,6 +30,12 @@ Experimente: “que dia é hoje?”, “que horas são?”, “como está este c
 Data e hora vêm do relógio configurado no Ubuntu. Se o relógio do sistema
 estiver errado, confira Data e hora nas Configurações do Ubuntu.
 
+Depois de perguntar “quanta RAM tenho?”, escreva “livre?” para consultar a
+memória disponível ou “e o disco?” para trocar de assunto. Para guardar uma
+palavra entre sessões, escreva “aprenda atalho capacidade = espaço livre no disco”.
+Depois digite “capacidade” para consultar o dado atual deste computador. Para apagar
+o atalho, escreva “esqueça atalho capacidade”.
+
 Arquivos e aplicativos
 Descreva o arquivo, a pasta ou o aplicativo desejado. Antes de mover, excluir,
 instalar ou alterar algo, confira o plano, os caminhos e o computador de destino.
@@ -26,6 +44,10 @@ arquivos e as integrações com aplicativos continuam em desenvolvimento.
 
 Agenda diária
 Abra Agenda diária no menu superior. A lista inicia no dia atual do Ubuntu.
+
+Em Cuidados → Central diária, ou pelo chat com “resumo de hoje”, consulte os
+compromissos de hoje, o estado deste computador e as atualizações indicadas pelo
+cache local do APT. O resumo usa este computador mesmo com um destino SSH selecionado.
 Use Dia anterior, Próximo dia ou Hoje; também pode digitar DD/MM/AAAA e clicar
 em Mostrar. Os compromissos aparecem por horário, com seu número e estado.
 Para criar, clique em Novo, preencha título, data e hora e clique em Salvar
@@ -110,6 +132,25 @@ A Central diária inteligente e diagnósticos mais completos são próximos pass
 
 
 def manual_response(normalized: str) -> str | None:
+    if normalized in {
+        "livro de funcoes", "mostre o livro de funcoes", "abrir livro de funcoes",
+        "o que posso pedir", "exemplos de pedidos", "onde acho exemplos de pedidos",
+    }:
+        chapters = "\n".join(f"• {title}" for title, _body in function_book_sections())
+        return (
+            "Livro de funções do Ubuntu AI Assistant\n\n"
+            "Abra Recursos e ajuda → Abrir manual para ver o livro e os exemplos.\n\n"
+            + chapters
+        )
+    if normalized in {
+        "como usar a voz", "como usar o microfone", "como falar com o assistente",
+        "como ouvir as respostas", "como ativar a leitura em voz alta",
+    }:
+        return (
+            "Use o botão de microfone para ditar um pedido e o controle de áudio para "
+            "ouvir as respostas. Se precisar preparar a voz em português, abra o "
+            "configurador do Ubuntu AI Assistant."
+        )
     if normalized in {
         "manual", "abrir manual", "abra o manual", "mostre o manual",
         "manual do usuario", "como usar o assistente",

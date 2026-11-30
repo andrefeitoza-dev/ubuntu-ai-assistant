@@ -39,7 +39,15 @@ class LinuxKnowledgeResponder:
     }
 
     def respond(self, request: str) -> str | None:
-        return self._RESPONSES.get(self._normalize(request))
+        normalized = self._normalize(request)
+        if normalized in {
+            "para que serve o systemd", "o que e systemd", "o que e o systemd",
+            "como funciona o systemd", "explicar como funciona o systemd",
+        }:
+            normalized = "explique como funciona o systemd"
+        elif normalized in {"o que e um servico no ubuntu", "o que e um servico no linux"}:
+            normalized = "o que e um servico"
+        return self._RESPONSES.get(normalized)
 
     @staticmethod
     def _normalize(value: str) -> str:

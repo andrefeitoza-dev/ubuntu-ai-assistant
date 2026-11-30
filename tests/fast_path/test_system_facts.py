@@ -107,3 +107,30 @@ def test_local_ip_uses_read_only_provider(
 
 def test_conceptual_question_is_not_treated_as_machine_fact() -> None:
     assert not SystemFactResponder.matches("o que é memória RAM?")
+
+
+def test_kernel_query_does_not_collect_unrelated_data(responder, monkeypatch):
+    def unexpected_probe():
+        pytest.fail("Consulta ao kernel fez uma coleta não relacionada")
+
+    monkeypatch.setattr(responder._health, "snapshot", unexpected_probe)
+    monkeypatch.setattr(responder._cpu, "detect", unexpected_probe)
+    monkeypatch.setattr(responder, "_failed_services_provider", unexpected_probe)
+    assert "6.8.0-test" in responder.respond("Boa noite, pode me mostrar a versão do kernel?")
+
+
+def test_total_ram_does_not_collect_system_health(responder, monkeypatch):
+    def unexpected_probe():
+        pytest.fail("Consulta à RAM total fez uma coleta não relacionada")
+
+    monkeypatch.setattr(responder._health, "snapshot", unexpected_probe)
+    assert responder.respond("RAM total") == "Memória RAM: 8.0 GiB no total."
+
+
+@pytest.mark.parametrize("phrase", (
+    "Quanto de RAM meu PC está usando?",
+    "Uso da memória RAM",
+    "Quanta memória está em uso?",
+))
+def test_ram_in_use_paraphrases(responder, phrase):
+    assert responder.respond(phrase) == "Memória RAM em uso: 4.0 GiB de 8.0 GiB."

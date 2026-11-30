@@ -1,11 +1,14 @@
 from __future__ import annotations
 
+import re
 import subprocess
 import unicodedata
 from collections.abc import Iterable
 from typing import Any
 
 import psutil
+
+from ubuntu_ai.fast_path.query_text import normalize_query
 
 
 class OperationalQueryResponder:
@@ -26,10 +29,17 @@ class OperationalQueryResponder:
         "mostre minhas automacoes",
         "quais tarefas estao em execucao",
         "mostre minhas tarefas",
+        "tem alguma tarefa rodando",
+        "o que esta rodando agora",
+        "minhas tarefas",
+        "tarefas em andamento",
     }
     _SCHEDULES = {
         "mostre meus agendamentos",
         "quais agendamentos estao registrados",
+        "quais tarefas estao agendadas",
+        "tem algum agendamento",
+        "meus agendamentos",
     }
     _PROFILES = {
         "mostre os perfis de agentes",
@@ -43,6 +53,9 @@ class OperationalQueryResponder:
         "mostre o historico de acoes",
         "liste as acoes recentes",
         "mostre a auditoria local",
+        "o que o assistente executou",
+        "o que foi executado recentemente",
+        "historico de acoes",
     }
     _LEARNING = {
         "o assistente aprende com o uso",
@@ -57,7 +70,7 @@ class OperationalQueryResponder:
 
     @classmethod
     def matches(cls, phrase: str) -> bool:
-        return cls._topic_for(phrase) is not None
+        return cls.topic_for(phrase) is not None
 
     def respond(
         self,
@@ -70,7 +83,7 @@ class OperationalQueryResponder:
         audit_records: Iterable[Any] = (),
         learning_stats: Any | None = None,
     ) -> str | None:
-        topic = self._topic_for(phrase)
+        topic = self.topic_for(phrase)
 
         if topic == "updates":
             return self._updates()
@@ -91,10 +104,10 @@ class OperationalQueryResponder:
         return None
 
     @classmethod
-    def _topic_for(cls, phrase: str) -> str | None:
-        normalized = cls._normalize(phrase)
-        if normalized in cls._UPDATES:
+    def topic_for(cls, phrase: str) -> str | None:
+        if cls.is_update_query(phrase):
             return "updates"
+        normalized = normalize_query(phrase)
         if normalized in cls._AUTOMATIONS:
             return "automations"
         if normalized in cls._SCHEDULES:
@@ -111,17 +124,10 @@ class OperationalQueryResponder:
             return "resource_usage"
 
         words = set(normalized.split())
-        query = bool(words & {"exiba", "ha", "liste", "mostre", "quais"})
-        if (
-            query
-            and words & {"atualizacao", "atualizacoes", "pacotes"}
-            and words
-            & {
-                "atualizar",
-                "disponiveis",
-            }
-        ):
-            return "updates"
+        query = normalized.startswith((
+            "exiba ", "ha ", "liste ", "listar ", "mostre ", "mostrar ",
+            "quais ", "consulte ", "consultar ", "veja ", "ver ",
+        ))
         if query and words & {"automacao", "automacoes"}:
             return "automations"
         if (
@@ -171,6 +177,22 @@ class OperationalQueryResponder:
         ):
             return "audit"
         return None
+
+    @classmethod
+    def is_update_query(cls, phrase: str) -> bool:
+        normalized = normalize_query(phrase)
+        return normalized in cls._UPDATES or bool(re.fullmatch(
+            r"(?:(?:ha|tem|existem?|tenho) (?:algumas? |alguns? )?"
+            r"(?:atualizac(?:ao|oes)(?: (?:pendentes?|disponive(?:l|is)))?|"
+            r"pacotes? (?:para atualizar|com atualizacoes))|"
+            r"(?:quais(?: sao)?|liste|mostre|exiba|consulte|verifique|verificar|veja|cheque) "
+            r"(?:(?:as|os|se ha|se tem|se existem) )?"
+            r"(?:atualizacoes(?: (?:pendentes|disponiveis))?|"
+            r"pacotes (?:para atualizar|atualizaveis|com atualizacoes))"
+            r"(?: (?:no|do) (?:ubuntu|sistema|apt))?|"
+            r"atualizacoes pendentes|(?:ha|tem) (?:algo|o que) para atualizar)",
+            normalized,
+        ))
 
     @staticmethod
     def _updates() -> str:
