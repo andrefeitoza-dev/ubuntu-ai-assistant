@@ -49,6 +49,16 @@ CARE_ACTIONS = (
         "Mostra a agenda de hoje e o estado do computador local.",
         "Mostre o resumo de hoje",
     ),
+    CareAction(
+        "Estado do Wi-Fi",
+        "Mostra se os adaptadores Wi-Fi locais estão conectados.",
+        "Verifique o Wi-Fi.",
+    ),
+    CareAction(
+        "Portas em escuta",
+        "Lista os endereços e portas TCP e UDP em escuta no computador.",
+        "Mostre as portas em escuta.",
+    ),
 )
 
 

@@ -66,6 +66,25 @@ def test_backend_never_answers_remote_fact_with_local_data(backend) -> None:
     assert "nenhuma informação do computador local" in decision.response
 
 
+def test_local_network_diagnostics_do_not_probe_when_a_server_is_selected(backend, monkeypatch):
+    backend.register_remote_host(
+        name="production",
+        hostname="server.local",
+        user="ubuntu",
+        port=22,
+        identity_file=None,
+        known_hosts_file=None,
+    )
+    backend.select_target("production")
+
+    def unexpected_probe(*_args):
+        pytest.fail("Um diagnóstico local foi executado com um servidor selecionado.")
+
+    monkeypatch.setattr(gui_backend.CareDiagnosticResponder, "respond", unexpected_probe)
+    decision = backend.route("Mostre as portas em escuta.")
+    assert "Selecione local" in decision.response
+
+
 def test_backend_collects_fact_from_explicit_selected_target(
     backend,
     monkeypatch,

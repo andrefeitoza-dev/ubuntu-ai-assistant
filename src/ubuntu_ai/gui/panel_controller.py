@@ -74,6 +74,17 @@ class PanelControllerMixin:
         ).start()
         return True
 
+    def _start_network_check_if_requested(self, request: str) -> bool:
+        if not GUIBackend.is_network_check_request(request):
+            return False
+        operation = self._begin_operation("Consultando a rede")
+        threading.Thread(
+            target=self._collect_care_report,
+            args=(operation, lambda: self._backend.network_check(request)),
+            daemon=True,
+        ).start()
+        return True
+
     def _collect_care_report(self, operation: int, collect: Callable[[], str]) -> None:
         try:
             response = collect()

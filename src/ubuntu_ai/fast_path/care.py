@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 import shutil
 import subprocess
 from collections.abc import Callable
@@ -42,6 +43,14 @@ class CareDiagnosticResponder:
         "estado geral do computador",
         "resumo da saude do computador",
     }
+    _WIFI_REQUESTS = {
+        "estado do wifi", "estado do wi fi", "verifique o wifi", "verifique o wi fi",
+        "como esta o wifi", "como esta o wi fi", "status do wifi", "status do wi fi",
+    }
+    _LISTENER_REQUESTS = {
+        "mostre as portas em escuta", "liste as portas em escuta",
+        "portas em escuta", "quais portas estao em escuta", "portas abertas neste computador",
+    }
 
     def __init__(
         self,
@@ -55,6 +64,10 @@ class CareDiagnosticResponder:
         self._health = health_service or SystemHealthService()
 
     def respond(self, normalized_request: str) -> str | None:
+        if normalized_request in self._WIFI_REQUESTS:
+            return self._wifi_report()
+        if normalized_request in self._LISTENER_REQUESTS:
+            return self._listening_ports_report()
         if normalized_request in self._OVERVIEW_REQUESTS:
             return self._overview_report()
         if normalized_request in self._DISK_REQUESTS:
@@ -62,6 +75,50 @@ class CareDiagnosticResponder:
         if normalized_request in self._SECURITY_REQUESTS:
             return self._security_report()
         return None
+
+    @classmethod
+    def is_local_network_request(cls, request: str) -> bool:
+        return request in cls._WIFI_REQUESTS or request in cls._LISTENER_REQUESTS
+
+    def _wifi_report(self) -> str:
+        result = self._runner(("nmcli", "-t", "-f", "TYPE,STATE", "device", "status"))
+        if result.returncode != 0:
+            return "Não foi possível consultar o Wi-Fi local pelo NetworkManager."
+
+        labels = {
+            "connected": "conectado",
+            "disconnected": "desconectado",
+            "connecting": "conectando",
+            "unavailable": "indisponível",
+            "unmanaged": "fora do controle do NetworkManager",
+        }
+        states = []
+        for line in result.stdout.splitlines():
+            kind, _, state = line.partition(":")
+            if kind == "wifi":
+                status = state.partition(" ")[0]
+                states.append(labels.get(status, "estado desconhecido"))
+        if not states:
+            return "O NetworkManager não encontrou adaptadores Wi-Fi neste computador."
+        return "Wi-Fi neste computador:\n" + "\n".join(f"• Adaptador {state}." for state in states)
+
+    def _listening_ports_report(self) -> str:
+        result = self._runner(("ss", "-H", "-lntu"))
+        if result.returncode != 0 or result.stderr.strip():
+            return "Não foi possível consultar as portas em escuta neste computador."
+
+        rows = []
+        for line in result.stdout.splitlines():
+            fields = line.split()
+            if len(fields) >= 6 and fields[0] in {"tcp", "udp"}:
+                rows.append(f"• {fields[0].upper()} · {fields[4]}")
+        if not rows:
+            return "Nenhuma porta TCP ou UDP em escuta foi encontrada na consulta local."
+        lines = ["Portas em escuta neste computador:", *rows[:30]]
+        if len(rows) > 30:
+            lines.append(f"Exibindo 30 de {len(rows)} entradas.")
+        lines.append("A visibilidade pela rede também depende do firewall e do roteamento.")
+        return "\n".join(lines)
 
     def _overview_report(self) -> str:
         snapshot = self._health.snapshot()
@@ -193,6 +250,7 @@ class CareDiagnosticResponder:
                 timeout=10,
                 check=False,
                 shell=False,
+                env=os.environ | {"LC_ALL": "C"},
             )
         except (OSError, subprocess.TimeoutExpired) as exc:
             return CareCommandResult(1, stderr=str(exc))

@@ -22,6 +22,8 @@
 - assuntos digitados isoladamente mostram opções de pedidos relacionados.
 - consultas curtas com intenção clara, como “programas instalados” e “espaço
   livre”, vão direto à resposta. “Arquivos PDF em Documentos” já indica a busca.
+- consultas locais de estado do Wi-Fi e portas em escuta, com atalhos em
+  Cuidados e instruções de destino local e SSH no Livro de Funções.
 
 ## [2.3.11] - 2026-09-08
 

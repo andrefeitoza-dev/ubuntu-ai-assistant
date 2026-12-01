@@ -51,6 +51,46 @@ def test_unknown_care_request_continues_through_router() -> None:
     assert CareDiagnosticResponder().respond("conte uma historia") is None
 
 
+def test_wifi_report_only_reads_adapter_status():
+    def run(command):
+        assert command == ("nmcli", "-t", "-f", "TYPE,STATE", "device", "status")
+        return CareCommandResult(0, "ethernet:connected\nwifi:connected\nwifi:disconnected\n")
+
+    response = CareDiagnosticResponder(runner=run).respond("verifique o wi fi")
+    assert response.count("•") == 2
+    assert "Adaptador conectado." in response
+    assert "Adaptador desconectado." in response
+
+
+def test_listening_ports_report_uses_local_bindings():
+    def run(command):
+        assert command == ("ss", "-H", "-lntu")
+        return CareCommandResult(
+            0,
+            "tcp LISTEN 0 128 127.0.0.1:11434 0.0.0.0:*\n"
+            "udp UNCONN 0 0 [::]:5353 [::]:*\n",
+        )
+
+    response = CareDiagnosticResponder(runner=run).respond("mostre as portas em escuta")
+    assert "TCP · 127.0.0.1:11434" in response
+    assert "UDP · [::]:5353" in response
+    assert "0.0.0.0:*" not in response
+    assert "firewall" in response
+
+
+def test_network_diagnostics_show_failures_without_claiming_no_devices():
+    care = CareDiagnosticResponder(runner=lambda _command: CareCommandResult(1))
+    assert "Não foi possível" in care.respond("verifique o wi fi")
+    assert "Não foi possível" in care.respond("mostre as portas em escuta")
+
+
+def test_socket_query_can_fail_even_when_ss_exits_successfully():
+    care = CareDiagnosticResponder(
+        runner=lambda _command: CareCommandResult(0, stderr="Cannot open netlink socket")
+    )
+    assert "Não foi possível" in care.respond("mostre as portas em escuta")
+
+
 def test_computer_overview_reports_useful_information_without_sensitive_details(
     monkeypatch,
 ) -> None:

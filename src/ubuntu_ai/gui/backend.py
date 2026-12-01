@@ -147,6 +147,9 @@ class GUIBackend:
         if options is not None:
             return InteractionDecision(InteractionRoute.LOCAL, options)
 
+        if self.is_network_check_request(request):
+            return InteractionDecision(InteractionRoute.LOCAL, self.network_check(request))
+
         try:
             agenda_response = self.agenda.respond(request)
         except (OSError, sqlite3.Error):
@@ -276,6 +279,21 @@ class GUIBackend:
     def is_update_query(request: str) -> bool:
         """Identifica a consulta somente leitura compartilhada com o painel Cuidados."""
         return OperationalQueryResponder.is_update_query(request)
+
+    @staticmethod
+    def is_network_check_request(request: str) -> bool:
+        return CareDiagnosticResponder.is_local_network_request(normalize_query(request))
+
+    def network_check(self, request: str) -> str:
+        if self.is_remote_selected:
+            return (
+                "Esta consulta é do computador local. Selecione local em Computador → Destino "
+                "ou use Diagnosticar para consultar o servidor selecionado via SSH."
+            )
+        return (
+            CareDiagnosticResponder().respond(normalize_query(request))
+            or "Consulta de rede local não reconhecida."
+        )
 
     @staticmethod
     def available_updates() -> str:

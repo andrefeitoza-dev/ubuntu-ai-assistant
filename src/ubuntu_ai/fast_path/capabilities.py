@@ -433,6 +433,10 @@ class CapabilityCatalog:
             "O serviço SSH está ativo?",
             "Diagnostique o servidor selecionado.",
         ),
+        ("wifi", "wi fi", "portas"): (
+            "Verifique o Wi-Fi.",
+            "Mostre as portas em escuta.",
+        ),
         ("atalhos", "atalho", "contexto", "repetir consulta"): (
             "Repita a consulta.",
             "Aprenda atalho capacidade = espaço livre no disco.",

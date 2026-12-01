@@ -8,6 +8,8 @@ def test_care_panel_exposes_safe_entry_points() -> None:
         "Verificar atualizações",
         "Verificar segurança",
         "Central diária",
+        "Estado do Wi-Fi",
+        "Portas em escuta",
     )
     assert len({action.request for action in CARE_ACTIONS}) == len(CARE_ACTIONS)
 

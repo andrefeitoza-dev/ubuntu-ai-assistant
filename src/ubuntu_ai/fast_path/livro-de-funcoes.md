@@ -43,12 +43,25 @@ Termos para explorar: `arquivo`, `PDF`, `tamanho da pasta`, `Downloads`, `Firefo
 
 ## Rede, serviços e servidores
 
-Termos para explorar: `IP`, `SSH`, `Docker`, `Python`, `servidor`, `serviços`.
+Termos para explorar: `IP`, `Wi-Fi`, `portas`, `SSH`, `Docker`, `Python`, `servidor`, `serviços`.
 
-- **“Qual é meu IP?”** consulta o endereço IP local.
-- **“O serviço SSH está ativo?”** consulta o serviço SSH deste computador. **“O Docker está instalado?”** e **“Qual a versão do Python?”** consultam o ambiente local.
-- **“Diagnostique o servidor selecionado.”** consulta o servidor autorizado escolhido em **Computador → Destino**. Também é possível usar o botão **Diagnosticar**.
-- O diagnóstico por SSH consulta sistema, CPU, memória, disco, rede e serviços em falha. Para instalar pacotes, editar configurações ou reiniciar serviços no servidor, use uma sessão SSH própria.
+**Usar o computador local**
+
+1. Abra **☰ → Computador** e escolha **local** em **Destino**.
+2. Pergunte **“Qual é meu IP?”**, **“O serviço SSH está ativo?”**, **“O Docker está instalado?”** ou **“Qual a versão do Python?”** para consultar esta máquina.
+3. Em **Cuidados**, escolha **Estado do Wi-Fi** ou **Portas em escuta**. No chat, os pedidos equivalentes são **“Verifique o Wi-Fi.”** e **“Mostre as portas em escuta.”**
+
+O estado do Wi-Fi mostra se os adaptadores estão conectados, desconectados ou indisponíveis. A lista de portas mostra os endereços locais onde serviços TCP e UDP aguardam tráfego. Por exemplo, `127.0.0.1` indica um endereço de loopback. Descobrir se uma porta é acessível por outro computador depende também do firewall e do roteamento.
+
+**Conectar a um servidor por SSH**
+
+1. Antes de cadastrar, confirme que você tem autorização para acessar o servidor, que ele aceita sua chave pública e que a identidade dele foi verificada no arquivo `known_hosts` do seu computador.
+2. Em **☰ → Computador**, clique em **+**. Informe um nome para identificar o destino, o hostname ou IP, o usuário SSH e a porta do servidor. A porta padrão é **22**.
+3. Se usar arquivos diferentes dos padrões do seu SSH, informe o caminho absoluto da chave local e do `known_hosts` correspondente. O campo da chave recebe um caminho de arquivo. Mantenha senhas e o conteúdo da chave privada fora do chat.
+4. Selecione o servidor em **Destino** e clique em **Diagnosticar**, ou digite **“Diagnostique o servidor selecionado.”** O resultado inclui sistema, CPU, memória, disco, rede e serviços em falha.
+5. Quando quiser voltar a consultar este computador, selecione **local** em **Destino**.
+
+Se a conexão falhar, confira hostname, porta, usuário, chave autorizada e a identidade do servidor. Para instalar pacotes, editar configurações ou reiniciar serviços no servidor, use uma sessão SSH própria.
 
 ## Agenda, contexto e atalhos
 
